@@ -168,11 +168,13 @@ interface RejectedCandidate {
   facilitatorName: string;
   feeAccount: string;
   reason:
+    | "signer_not_known"
+    | "failed_transaction"
+    | "no_invoke_contract"
     | "inner_op_not_transfer"
-    | "no_auth_entry"
     | "not_sep41_contract"
-    | "signer_not_known";
-  detail: string;               // e.g. "invoke_host_function → InvokeContract, fn param current_seed"
+    | "no_auth_entry";   // reserved: Horizon does not expose the auth tree
+  detail: string;               // e.g. "invoked current_seed on CA66... " or "transfer on CCW6... has arguments that do not match (Address, Address, i128)"
 }
 
 // ---------- network stats ----------
