@@ -36,3 +36,4 @@ _research/*.log
 _research/*.err
 _research/mainnet_hashes.txt
 _research/cctp_inbound.txt
+_research/commit-msg.txt
