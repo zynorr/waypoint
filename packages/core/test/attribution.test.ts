@@ -9,6 +9,8 @@ import {
   attributeTransaction,
   decodeAddress,
   decodeSymbol,
+  EnvelopeParseError,
+  parseEnvelope,
   toDecimalString,
 } from "../src/index.ts";
 import type {
@@ -250,6 +252,103 @@ describe("ScVal decoding", () => {
   it("returns null on malformed input", () => {
     assert.equal(decodeAddress("not-base64!!"), null);
     assert.equal(decodeSymbol(""), null);
+  });
+});
+
+/* --------------------------------------------------------------------------
+ * A real operation recorded from Horizon, not synthesised. It proves the
+ * decoder handles production payloads, and that the predicate refuses to claim
+ * a correctly-shaped transfer submitted by someone who is not a facilitator.
+ * ------------------------------------------------------------------------ */
+
+interface SacTransferFixture {
+  transaction: {
+    hash: string;
+    network: "stellar:testnet";
+    ledger: number;
+    closedAt: string;
+    successful: boolean;
+    sourceAccount: string;
+    feeAccount: string;
+    feeBump: boolean;
+    envelopeXdr: string;
+    operations: Array<{
+      type: string;
+      function?: string;
+      parameters: Array<{ type: string; value: string }>;
+      asset_balance_changes?: unknown[];
+    }>;
+  };
+}
+
+describe("a real recorded SAC transfer operation", () => {
+  const { transaction } = loadFixture<SacTransferFixture>(
+    "testnet-sac-transfer-operation.json",
+  );
+
+  it("is an InvokeContract carrying contract, function, from, to and amount", () => {
+    const op = transaction.operations[0];
+    assert.ok(op, "fixture must contain an operation");
+    assert.equal(op.type, "invoke_host_function");
+    assert.equal(op.function, "HostFunctionTypeHostFunctionTypeInvokeContract");
+    assert.ok(
+      op.parameters.length >= 5,
+      `expected at least 5 parameters (contract, function, from, to, amount), got ${op.parameters.length}`,
+    );
+  });
+
+  it("decodes to transfer() on the USDC SAC", () => {
+    const op = transaction.operations[0];
+    if (!op) throw new Error("missing operation");
+
+    const [contractArg, fnArg, fromArg, toArg] = op.parameters;
+    if (!contractArg || !fnArg || !fromArg || !toArg) throw new Error("missing parameters");
+
+    assert.equal(decodeAddress(contractArg.value), USDC_TESTNET);
+    assert.equal(decodeSymbol(fnArg.value), "transfer");
+    assert.match(decodeAddress(fromArg.value) ?? "", /^G/);
+    assert.match(decodeAddress(toArg.value) ?? "", /^G/);
+  });
+
+  it("stays unattributed because its fee account is not a facilitator signer", () => {
+    // The whole point: the shape matches, the submitter does not. A predicate
+    // that attributed this would be inventing a settlement.
+    assert.ok(
+      !config.signers.has(transaction.feeAccount),
+      "this test only means something while the fee account is unknown to us",
+    );
+
+    const outcome = attributeTransaction(
+      transaction as unknown as ObservedTransaction,
+      config,
+    );
+    assert.equal(outcome.kind, "ignored");
+  });
+});
+
+describe("parseEnvelope", () => {
+  it("derives the fee account and channel account from documented envelope_xdr", () => {
+    const { transaction } = loadFixture<SacTransferFixture>(
+      "testnet-sac-transfer-operation.json",
+    );
+
+    const summary = parseEnvelope(transaction.envelopeXdr, "stellar:testnet");
+
+    assert.equal(summary.feeBump, true);
+    // The documented field must agree with Horizon's undocumented convenience field.
+    assert.equal(summary.feeAccount, transaction.feeAccount);
+    assert.equal(summary.sourceAccount, transaction.sourceAccount);
+  });
+
+  it("throws EnvelopeParseError on a malformed envelope instead of guessing", () => {
+    assert.throws(() => parseEnvelope("not-valid-xdr", "stellar:testnet"), EnvelopeParseError);
+  });
+
+  it("throws EnvelopeParseError for an unsupported network", () => {
+    assert.throws(
+      () => parseEnvelope("anything", "stellar:futurenet" as "stellar:testnet"),
+      EnvelopeParseError,
+    );
   });
 });
 

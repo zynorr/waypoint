@@ -1,0 +1,61 @@
+{
+  "_note": "REAL testnet operation that invokes transfer(Address,Address,I128) directly on the USDC SAC - the exact shape the attribution predicate matches. NOT attributed, because the submitter is not a facilitator signer.",
+  "_source": "https://horizon-testnet.stellar.org/transactions/2f33c1f478526c2b62138a49a9588e1a5cfa6f61369169f144b9feab7c4d7247 and /transactions/2f33c1f478526c2b62138a49a9588e1a5cfa6f61369169f144b9feab7c4d7247/operations",
+  "_recordedAt": "2026-12-11",
+  "_documented": {
+    "fee_account": "NOT in the documented Transaction schema; present in live responses",
+    "fee_bump_transaction": "NOT in the documented Transaction schema; present in live responses",
+    "inner_transaction": "NOT in the documented Transaction schema; present in live responses",
+    "envelope_xdr": "documented; the authoritative source for fee-bump detection"
+  },
+  "transaction": {
+    "hash": "2f33c1f478526c2b62138a49a9588e1a5cfa6f61369169f144b9feab7c4d7247",
+    "network": "stellar:testnet",
+    "ledger": 6197767,
+    "closedAt": "2026-12-11T18:08:06Z",
+    "successful": true,
+    "sourceAccount": "GC6CSXBV4C6RL3HEDTW57KXYXSSXKAWKGYDEOSATXM3XNKXSR2VRYN3K",
+    "feeAccount": "GC5OLUZ4WANPN6VT7YGTK2SRMZG762KOVKJXHWIO4K57UBASO2FMNRET",
+    "feeBump": true,
+    "envelopeXdr": "AAAABQAAAAC65dM8sBr2+rP+DTVqUWZN/2lOqpNz2Q7iu/oEEnaKxgAAAAAAAEG8AAAAAgAAAAC8KVw14L0V7OQc7d+q+LyldQLKNgZHSBO7N3aq8o6rHAAAQVgAFaxaAABg7QAAAAEAAAAAAAAAAAAAAABrHD0uAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwEAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAAqZ8iP3IHBWi8Uh298fLtLVVXXG84DWaRn17rWocCsNwAAAASAAAAAAAAAADObh8dzppEbgAPCjoG/Bcc1uDVOIkC0Q6UjnJBierMQwAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAQAAAAIAAAAAAAAAAKmfIj9yBwVovFIdvfHy7S1VV1xvOA1mkZ9e61qHArDcRzlJrc+sYjIAXpI9AAAAEAAAAAEAAAABAAAAEQAAAAEAAAACAAAADwAAAApwdWJsaWNfa2V5AAAAAAANAAAAIKmfIj9yBwVovFIdvfHy7S1VV1xvOA1mkZ9e61qHArDcAAAADwAAAAlzaWduYXR1cmUAAAAAAAANAAAAQOBbDGYJJiXmlEk6KkTqflbCNmhAXYWW1DFj33I5vl9BSs+EcNSDObCqaUdUjJnLFroXFBuUTCBidHcWZ5uu4w8AAAAAAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAACHRyYW5zZmVyAAAAAwAAABIAAAAAAAAAAKmfIj9yBwVovFIdvfHy7S1VV1xvOA1mkZ9e61qHArDcAAAAEgAAAAAAAAAAzm4fHc6aRG4ADwo6BvwXHNbg1TiJAtEOlI5yQYnqzEMAAAAKAAAAAAAAAAAAAAAAAAGGoAAAAAAAAAABAAAAAAAAAAIAAAAAAAAAAKmfIj9yBwVovFIdvfHy7S1VV1xvOA1mkZ9e61qHArDcAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABQAAAABAAAAAwAAAAEAAAAAqZ8iP3IHBWi8Uh298fLtLVVXXG84DWaRn17rWocCsNwAAAABVVNEQwAAAABCPn0F8uyvv+wZKyFaPxvpau242OcCVKvjQT4CB95WsgAAAAEAAAAAzm4fHc6aRG4ADwo6BvwXHNbg1TiJAtEOlI5yQYnqzEMAAAABVVNEQwAAAABCPn0F8uyvv+wZKyFaPxvpau242OcCVKvjQT4CB95WsgAAAAYAAAAAAAAAAKmfIj9yBwVovFIdvfHy7S1VV1xvOA1mkZ9e61qHArDcAAAAFUc5Sa3PrGIyAAAAAAAQccEAAAF4AAABNAAAAAAAAED0AAAAAfKOqxwAAABADEClvKH/1MB5l+yzFbmUqlJ17s/++S5dSRMqQgjX3Apt48wuYEHaGnBybr8mu0jbDlCWEh53PdqvV4M5ggwnAAAAAAAAAAABEnaKxgAAAEDWMJShm3R4nrMAZTRl82LLrCdNVe8uqtHHnJmp7ryWJ/Dh+bDG5PlHp2c+s41d6snlyvNwq7erCYDq1I/K0HgC",
+    "operations": [
+      {
+        "type": "invoke_host_function",
+        "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+        "parameters": [
+          {
+            "type": "Address",
+            "value": "AAAAEgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQ=="
+          },
+          {
+            "type": "Sym",
+            "value": "AAAADwAAAAh0cmFuc2Zlcg=="
+          },
+          {
+            "type": "Address",
+            "value": "AAAAEgAAAAAAAAAAqZ8iP3IHBWi8Uh298fLtLVVXXG84DWaRn17rWocCsNw="
+          },
+          {
+            "type": "Address",
+            "value": "AAAAEgAAAAAAAAAAzm4fHc6aRG4ADwo6BvwXHNbg1TiJAtEOlI5yQYnqzEM="
+          },
+          {
+            "type": "I128",
+            "value": "AAAACgAAAAAAAAAAAAAAAAABhqA="
+          }
+        ],
+        "asset_balance_changes": [
+          {
+            "asset_type": "credit_alphanum4",
+            "asset_code": "USDC",
+            "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "transfer",
+            "from": "GCUZ6IR7OIDQK2F4KIO334PS5UWVKV24N44A2ZURT5POWWUHAKYNYAX5",
+            "to": "GDHG4HY5Z2NEI3QAB4FDUBX4C4ONNYGVHCEQFUIOSSHHEQMJ5LGEHKRU",
+            "amount": "0.0100000"
+          }
+        ]
+      }
+    ]
+  }
+}
