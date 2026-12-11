@@ -1,0 +1,18 @@
+feat(core): x402 attribution predicate with a recorded false positive
+
+A transaction is an x402 settlement only when all three hold: a published
+facilitator signer submitted it, it succeeded, and one operation invokes
+`transfer` on an allowlisted SEP-41 token with (Address, Address, i128)
+arguments.
+
+Clause 3 exists because clause 1 alone over-counts. The recorded testnet
+transaction f99a5c12... is fee-bumped by the live OpenZeppelin signer, yet its
+inner operation invokes `current_seed` on a non-token contract. A
+fee-account-only filter records it as a payment that never happened. It is now
+a committed fixture and an asserted test, so the predicate cannot silently
+regress into counting it.
+
+- packages/core: attribution, signer discovery from /supported, shared wire types
+- fixtures: recorded chain data carrying _source and _recordedAt
+- npm workspaces, no build step (Node 22.18+ strips types natively)
+- 21 tests passing, typecheck clean

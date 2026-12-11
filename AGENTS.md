@@ -1,0 +1,68 @@
+# AGENTS.md
+
+Instructions for AI agents and humans working in this repository.
+
+## How to run
+
+```bash
+npm install
+npm run typecheck     # tsc -p packages/core/tsconfig.json
+npm test              # node --test "packages/core/test/*.test.ts"
+npm run verify        # both, in order
+```
+
+Node **≥ 22.18** is required: the source is run directly via native TypeScript
+type-stripping, so there is **no build step**. Do not add a bundler to
+`packages/core`.
+
+Package manager is **npm workspaces**. Do not introduce pnpm, yarn, turbo, or a
+task runner without asking — the constraint is that a judge can clone this and
+run it with what is already on their machine.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `packages/core/src/attribution.ts` | The attribution predicate. The only place that decides whether a transaction is a payment. |
+| `packages/core/src/signers.ts` | Facilitator signer discovery from `/supported`. |
+| `packages/core/src/types.ts` | Wire types shared with the UI and the MCP server. |
+| `fixtures/` | Recorded chain data. Each file carries `_source` and `_recordedAt`. |
+| `README.md` | The public-facing explanation. |
+| `UI-PROMPT.md` | The front-end brief, built separately. |
+
+## Non-negotiables
+
+1. **Never invent data.** No fabricated transaction hashes, volumes, seller
+   names, or metrics — not in code, not in fixtures, not in the README. If a
+   value is unknown it is `null` and the UI renders `—`.
+2. **Fixtures are recorded, not written.** Every file in `fixtures/` must carry
+   `_source` and `_recordedAt`, and must be reproducible by querying that source.
+   If you add a fixture, record it with a script or state exactly how you
+   obtained it.
+3. **The false positive must stay rejected.** `fixtures/current-seed-false-positive.json`
+   is a real transaction that a naive fee-account filter would count as a
+   payment. The test asserting it is rejected must never be deleted, skipped, or
+   weakened. It is the reason this project exists.
+4. **Do not widen the predicate to make numbers go up.** If attribution finds
+   nothing, the answer is "there is nothing", not a looser rule.
+5. **Signers are never hardcoded.** They come from the facilitator's
+   `/supported` at runtime.
+6. **No `any` in `src/`.** `noUnusedLocals`, `noUnusedParameters`,
+   `noUncheckedIndexedAccess` and `erasableSyntaxOnly` are all on. Keep them on.
+7. **`erasableSyntaxOnly` means no `enum`, no `namespace`, no parameter
+   properties.** Node strips types but cannot strip those.
+
+## When adding a reason to `RejectReason`
+
+Update three places in the same commit: the union in `types.ts`, the branch in
+`attribution.ts` that emits it, and a test that triggers it. A reason with no
+test will rot into a lie.
+
+## Style
+
+- Comments explain *why*, not *what*. The non-obvious clause in `attribution.ts`
+  carries the reasoning that makes it defensible; keep that density there.
+- Errors are thrown with the URL that failed and the fix, in the message. See
+  the 401 branch in `signers.ts`.
+- Prefer explicit over clever. This code will be read by a judge under time
+  pressure.

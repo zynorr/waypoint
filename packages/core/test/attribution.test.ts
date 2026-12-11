@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+
+import {
+  attributeTransaction,
+  decodeAddress,
+  decodeSymbol,
+  toDecimalString,
+} from "../src/index.ts";
+import type {
+  Asset,
+  AttributionConfig,
+  AttributionOutcome,
+  ObservedTransaction,
+} from "../src/index.ts";
+
+const FIXTURES = path.resolve(import.meta.dirname, "../../../fixtures");
+
+function loadFixture<T>(name: string): T {
+  return JSON.parse(readFileSync(path.join(FIXTURES, name), "utf8")) as T;
+}
+
+const USDC_TESTNET = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+const FACILITATOR = "GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN";
+const PAYER = "GDTWXUDLKWIS2BI6FKJAVTFL6US4TIP4YP3LYPT7RYT5IGOQ2WKFHAD4";
+const MERCHANT = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+
+const USDC: Asset = { code: "USDC", contract: USDC_TESTNET, decimals: 7 };
+
+const config: AttributionConfig = {
+  network: "stellar:testnet",
+  signers: new Map([[FACILITATOR, "OpenZeppelin Relayer"]]),
+  tokens: new Map([[USDC_TESTNET, USDC]]),
+};
+
+/* ------------------------------------------------------------------ helpers */
+
+function scValAddress(id: string): string {
+  return Address.fromString(id).toScVal().toXdr("base64");
+}
+
+interface TransferArgs {
+  contract?: string;
+  fn?: string;
+  from?: string;
+  to?: string;
+  amount?: bigint;
+  dropAmount?: boolean;
+}
+
+/** Build Horizon-shaped parameters for an InvokeContract call. */
+function invokeParams(args: TransferArgs = {}): Array<{ type: string; value: string }> {
+  const params: Array<{ type: string; value: string }> = [
+    { type: "Address", value: scValAddress(args.contract ?? USDC_TESTNET) },
+    { type: "Sym", value: xdr.ScVal.scvSymbol(args.fn ?? "transfer").toXdr("base64") },
+    { type: "Address", value: scValAddress(args.from ?? PAYER) },
+    { type: "Address", value: scValAddress(args.to ?? MERCHANT) },
+  ];
+  if (args.dropAmount !== true) {
+    params.push({
+      type: "I128",
+      value: nativeToScVal(args.amount ?? 1000n, { type: "i128" }).toXdr("base64"),
+    });
+  }
+  return params;
+}
+
+function buildTx(overrides: Partial<ObservedTransaction> = {}): ObservedTransaction {
+  return {
+    hash: "0000000000000000000000000000000000000000000000000000000000000001",
+    network: "stellar:testnet",
+    ledger: 6_200_000,
+    closedAt: "2026-12-11T12:00:00Z",
+    successful: true,
+    sourceAccount: PAYER,
+    feeAccount: FACILITATOR,
+    feeBump: true,
+    operations: [{ type: "invoke_host_function", parameters: invokeParams() }],
+    ...overrides,
+  };
+}
+
+function expectRejected(outcome: AttributionOutcome) {
+  assert.equal(outcome.kind, "rejected", `expected a rejection, got "${outcome.kind}"`);
+  if (outcome.kind !== "rejected") throw new Error("unreachable");
+  return outcome.rejection;
+}
+
+function expectSettlement(outcome: AttributionOutcome) {
+  assert.equal(outcome.kind, "settlement", `expected a settlement, got "${outcome.kind}"`);
+  if (outcome.kind !== "settlement") throw new Error("unreachable");
+  return outcome.settlement;
+}
+
+/* -------------------------------------------------------------------- tests */
+
+interface FalsePositiveFixture {
+  expected: { kind: string; reason: string };
+  transaction: ObservedTransaction;
+}
+
+describe("clause 1 alone is not enough", () => {
+  it("rejects the recorded current_seed false positive", () => {
+    const fixture = loadFixture<FalsePositiveFixture>("current-seed-false-positive.json");
+    const tx = fixture.transaction;
+
+    // The fixture is only meaningful if a naive filter would have accepted it.
+    assert.equal(tx.feeBump, true, "fixture must be a fee-bump transaction");
+    assert.ok(
+      config.signers.has(tx.feeAccount),
+      "fixture's fee account must be a published facilitator signer, otherwise it proves nothing",
+    );
+
+    const rejection = expectRejected(attributeTransaction(tx, config));
+
+    assert.equal(rejection.reason, fixture.expected.reason);
+    assert.equal(rejection.txHash, tx.hash);
+    assert.equal(rejection.feeAccount, tx.feeAccount);
+    assert.equal(rejection.facilitatorName, "OpenZeppelin Relayer");
+    assert.match(rejection.detail, /current_seed/);
+  });
+});
+
+describe("clauses 1 + 2 + 3 together", () => {
+  it("attributes a SEP-41 transfer as a settlement", () => {
+    const settlement = expectSettlement(attributeTransaction(buildTx(), config));
+
+    assert.equal(settlement.amount, "0.0001");
+    assert.equal(settlement.asset.code, "USDC");
+    assert.equal(settlement.asset.decimals, 7);
+    assert.equal(settlement.from, PAYER);
+    assert.equal(settlement.to, MERCHANT);
+    assert.equal(settlement.confidence, "confirmed");
+    assert.equal(settlement.sellerId, null);
+    assert.equal(settlement.facilitator.name, "OpenZeppelin Relayer");
+    assert.equal(settlement.facilitator.feeAccount, FACILITATOR);
+    assert.equal(settlement.evidence.feeBump, true);
+    assert.equal(settlement.evidence.innerFunction, "transfer");
+    assert.equal(settlement.evidence.contractId, USDC_TESTNET);
+    assert.equal(settlement.evidence.signerMatched, true);
+  });
+
+  it("handles single-signer mode (no fee bump) via the transaction source", () => {
+    const tx = buildTx({
+      feeBump: false,
+      sourceAccount: FACILITATOR,
+      feeAccount: FACILITATOR,
+    });
+
+    const settlement = expectSettlement(attributeTransaction(tx, config));
+
+    assert.equal(settlement.evidence.feeBump, false);
+    assert.equal(settlement.channelSource, FACILITATOR);
+    assert.equal(settlement.facilitator.feeAccount, FACILITATOR);
+  });
+});
+
+describe("rejections", () => {
+  it("ignores transactions no facilitator touched", () => {
+    const outcome = attributeTransaction(
+      buildTx({ feeBump: false, sourceAccount: MERCHANT, feeAccount: MERCHANT }),
+      config,
+    );
+    assert.equal(outcome.kind, "ignored");
+  });
+
+  it("ignores a transaction from another network rather than guessing", () => {
+    const outcome = attributeTransaction(buildTx({ network: "stellar:mainnet" }), config);
+    assert.equal(outcome.kind, "ignored");
+  });
+
+  it("rejects failed transactions", () => {
+    const rejection = expectRejected(
+      attributeTransaction(buildTx({ successful: false }), config),
+    );
+    assert.equal(rejection.reason, "failed_transaction");
+  });
+
+  it("rejects a transfer to a contract that is not an allowlisted token", () => {
+    const notAToken = "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ";
+    const rejection = expectRejected(
+      attributeTransaction(
+        buildTx({
+          operations: [
+            { type: "invoke_host_function", parameters: invokeParams({ contract: notAToken }) },
+          ],
+        }),
+        config,
+      ),
+    );
+    assert.equal(rejection.reason, "not_sep41_contract");
+    assert.match(rejection.detail, /CA66Q2WF/);
+  });
+
+  it("rejects a transfer whose arguments do not match (Address, Address, i128)", () => {
+    const rejection = expectRejected(
+      attributeTransaction(
+        buildTx({
+          operations: [
+            {
+              type: "invoke_host_function",
+              parameters: invokeParams({ dropAmount: true }),
+            },
+          ],
+        }),
+        config,
+      ),
+    );
+    assert.equal(rejection.reason, "inner_op_not_transfer");
+  });
+
+  it("rejects a fee-bumped transaction with no invoke_contract operation", () => {
+    const rejection = expectRejected(
+      attributeTransaction(buildTx({ operations: [] }), config),
+    );
+    assert.equal(rejection.reason, "no_invoke_contract");
+  });
+});
+
+describe("amount formatting", () => {
+  it("renders base units as human decimals without trailing zeros", () => {
+    assert.equal(toDecimalString(0n, 7), "0");
+    assert.equal(toDecimalString(1n, 7), "0.0000001");
+    assert.equal(toDecimalString(1000n, 7), "0.0001");
+    assert.equal(toDecimalString(10_000_000n, 7), "1");
+    assert.equal(toDecimalString(12_345_678n, 7), "1.2345678");
+    assert.equal(toDecimalString(-1n, 7), "-0.0000001");
+    assert.equal(toDecimalString(123n, 0), "123");
+  });
+});
+
+describe("ScVal decoding", () => {
+  it("round-trips symbols and addresses", () => {
+    assert.equal(
+      decodeSymbol(xdr.ScVal.scvSymbol("transfer").toXdr("base64")),
+      "transfer",
+    );
+    assert.equal(decodeAddress(scValAddress(USDC_TESTNET)), USDC_TESTNET);
+  });
+
+  it("returns null on the wrong ScVal type instead of guessing", () => {
+    assert.equal(decodeSymbol(scValAddress(USDC_TESTNET)), null);
+    assert.equal(decodeAddress(xdr.ScVal.scvSymbol("transfer").toXdr("base64")), null);
+  });
+
+  it("returns null on malformed input", () => {
+    assert.equal(decodeAddress("not-base64!!"), null);
+    assert.equal(decodeSymbol(""), null);
+  });
+});
+

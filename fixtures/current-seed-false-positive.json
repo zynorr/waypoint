@@ -1,0 +1,34 @@
+{
+  "_note": "REAL testnet transaction, 2026-12-11. It is fee-bumped by the published facilitator signer, so any indexer filtering on the fee account alone records it as a settlement. It is not one: the inner operation invokes a function called `current_seed` on a non-token contract. This fixture is the reason the attribution predicate has a third clause.",
+  "_source": "Horizon testnet /transactions/{hash} and /transactions/{hash}/operations",
+  "_recordedAt": "2026-12-11",
+  "expected": {
+    "kind": "rejected",
+    "reason": "inner_op_not_transfer"
+  },
+  "transaction": {
+    "hash": "f99a5c122a59608e9221b5f066549e3c1e37bc07f707f684efbec74f0eec1303",
+    "network": "stellar:testnet",
+    "ledger": 6192760,
+    "closedAt": "2026-12-11T11:10:51Z",
+    "successful": true,
+    "sourceAccount": "GDTWXUDLKWIS2BI6FKJAVTFL6US4TIP4YP3LYPT7RYT5IGOQ2WKFHAD4",
+    "feeAccount": "GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN",
+    "feeBump": true,
+    "operations": [
+      {
+        "type": "invoke_host_function",
+        "parameters": [
+          {
+            "type": "Address",
+            "value": "AAAAEgAAAAEVWhxqUQ3pYoCrIMHFlDCbBMv8C/nWtxL+NTnijMFksA=="
+          },
+          {
+            "type": "Sym",
+            "value": "AAAADwAAAAxjdXJyZW50X3NlZWQ="
+          }
+        ]
+      }
+    ]
+  }
+}

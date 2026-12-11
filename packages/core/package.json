@@ -1,0 +1,19 @@
+{
+  "name": "@waypoint/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Attribution predicate, facilitator signer discovery and wire types.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

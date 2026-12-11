@@ -1,0 +1,23 @@
+{
+  "name": "waypoint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Discovery and settlement-attribution layer for machine commerce on Stellar.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"packages/core/test/*.test.ts\"",
+    "test:core": "node --test \"packages/core/test/*.test.ts\"",
+    "typecheck": "tsc -p packages/core/tsconfig.json",
+    "verify": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

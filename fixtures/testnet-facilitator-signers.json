@@ -1,0 +1,23 @@
+{
+  "_note": "Recorded from a live facilitator. This is the root of all attribution: signers are published by the facilitator itself, never hardcoded.",
+  "_source": "GET https://channels.openzeppelin.com/x402/testnet/supported",
+  "_auth": "Requires a bearer token, but testnet keys need no authentication to generate: curl -X POST https://channels.openzeppelin.com/testnet/gen",
+  "_recordedAt": "2026-12-11",
+  "url": "https://channels.openzeppelin.com/x402/testnet",
+  "network": "stellar:testnet",
+  "response": {
+    "kinds": [
+      {
+        "extra": { "areFeesSponsored": true },
+        "network": "stellar:testnet",
+        "scheme": "exact",
+        "x402Version": 2
+      }
+    ],
+    "signers": {
+      "stellar:testnet": [
+        "GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN"
+      ]
+    }
+  }
+}
