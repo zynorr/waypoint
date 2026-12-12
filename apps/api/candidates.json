@@ -1,5 +1,5 @@
 {
-  "_note": "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. There is no Bazaar catalog on the OpenZeppelin facilitator (verified: /supported publishes no extensions field), so candidates cannot be discovered automatically and must be supplied here by a human. Deliberately empty: adding an unverified URL would put a listing in the registry that no machine earned.",
+  "_note": "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. Each URL below was verified by hand on 2026-12-12 before being added; the `source` field says where it was found. The OpenZeppelin facilitator has no Bazaar (its /supported publishes no extensions), but Rail402 does — at https://testnet.rail402.dev/discovery/resources — which is where the first entry came from. Add nothing here that a human has not seen answer 402.",
   "_schema": {
     "id": "stable slug, unique across networks",
     "name": "display name",
@@ -10,5 +10,26 @@
     "repoUrl": "optional",
     "docsUrl": "optional"
   },
-  "candidates": []
+  "candidates": [
+    {
+      "id": "rail402-weather",
+      "name": "Rail402 Weather",
+      "description": "Current weather for a city, quoted per call. Listed in Rail402's Bazaar with a domain-verified listing and 784 recorded settlements.",
+      "endpoint": "https://demo.rail402.dev/weather?city=Istanbul",
+      "category": "weather",
+      "network": "stellar:testnet",
+      "source": "GET https://testnet.rail402.dev/discovery/resources returned this resource; hand-verified on 2026-12-12 to answer 402 with an `exact` stellar:testnet challenge in a Payment-Required header.",
+      "docsUrl": "https://testnet.rail402.dev/discovery/resources"
+    },
+    {
+      "id": "reflector-xlm-price",
+      "name": "Reflector XLM Price",
+      "description": "Current XLM price from Reflector Pulse, settled in testnet USDC. A single gated endpoint used as an x402 integration demo.",
+      "endpoint": "https://paid-price-api.vercel.app/price/xlm",
+      "category": "market-data",
+      "network": "stellar:testnet",
+      "source": "README of github.com/Bran18/paid-price-api; hand-verified on 2026-12-12 to answer 402 with an `exact` stellar:testnet challenge in a Payment-Required header.",
+      "repoUrl": "https://github.com/Bran18/paid-price-api"
+    }
+  ]
 }

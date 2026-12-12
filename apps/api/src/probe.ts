@@ -121,19 +121,38 @@ export async function probeEndpoint(
   }
 
   let body: unknown;
+  let challengeText = text;
+  let challengeSource: "header" | "body" = "body";
+
+  // The challenge may arrive base64-encoded in a `Payment-Required` header
+  // rather than in the body. Verified on 2026-12-12 against two live sellers —
+  // https://paid-price-api.vercel.app/price/xlm and
+  // https://demo.rail402.dev/weather — both return a JSON body of `{}` and put
+  // the terms in this header. Reading only the body would find nothing.
+  const headerChallenge = response.headers.get("payment-required");
+  if (headerChallenge !== null && headerChallenge.length > 0) {
+    try {
+      challengeText = Buffer.from(headerChallenge, "base64").toString("utf8");
+      challengeSource = "header";
+    } catch {
+      // Not valid base64 — fall through and treat the body as the challenge.
+    }
+  }
+
   try {
-    body = JSON.parse(text);
+    body = JSON.parse(challengeText);
   } catch {
     return {
       status: "pending",
-      raw: text || null,
+      raw: challengeText || null,
       terms: null,
       probe: {
         probedAt,
         httpStatus: 402,
         latencyMs,
         challengeValid: false,
-        error: "402 body was not JSON",
+        challengeSource,
+        error: `402 challenge in the ${challengeSource} was not JSON`,
       },
     };
   }
@@ -142,14 +161,15 @@ export async function probeEndpoint(
   if (!Array.isArray(accepts) || accepts.length === 0) {
     return {
       status: "pending",
-      raw: text,
+      raw: challengeText,
       terms: null,
       probe: {
         probedAt,
         httpStatus: 402,
         latencyMs,
         challengeValid: false,
-        error: "402 body has no accepts[] array",
+        challengeSource,
+        error: `402 challenge in the ${challengeSource} has no accepts[] array`,
       },
     };
   }
@@ -161,13 +181,14 @@ export async function probeEndpoint(
   if (!terms) {
     return {
       status: "pending",
-      raw: text,
+      raw: challengeText,
       terms: null,
       probe: {
         probedAt,
         httpStatus: 402,
         latencyMs,
         challengeValid: false,
+        challengeSource,
         error:
           "no accepts[] entry offered a Stellar `exact` challenge with network, payTo, asset and amount",
       },
@@ -176,8 +197,8 @@ export async function probeEndpoint(
 
   return {
     status: "verified",
-    raw: text,
+    raw: challengeText,
     terms,
-    probe: { probedAt, httpStatus: 402, latencyMs, challengeValid: true },
+    probe: { probedAt, httpStatus: 402, latencyMs, challengeValid: true, challengeSource },
   };
 }

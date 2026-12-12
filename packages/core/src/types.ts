@@ -45,6 +45,12 @@ export interface ProbeResult {
   httpStatus: number;
   latencyMs: number;
   challengeValid: boolean;
+  /**
+   * Where the 402 challenge was read from. Two live sellers verified on
+   * 2026-12-12 both returned an empty JSON body and put the terms base64-encoded
+   * in a `Payment-Required` header, so a probe must check both.
+   */
+  challengeSource?: "header" | "body";
   challenge?: ProbeChallenge;
   error?: string;
 }

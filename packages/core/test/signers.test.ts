@@ -192,6 +192,32 @@ describe("x402 network ids", () => {
     assert.equal(fromX402NetworkId("stellar:testnet"), "stellar:testnet");
     assert.equal(fromX402NetworkId("stellar:futurenet"), null);
   });
+
+  // Rail402 publishes 25+ signers under a single `stellar:*` wildcard key rather
+  // than per-network keys (verified live 2026-12-12). Requiring an exact key
+  // would have rejected a working facilitator.
+  it("accepts a stellar:* wildcard signer key", async () => {
+    const wildcard = {
+      kinds: [{ x402Version: 2, scheme: "exact", network: "stellar:testnet" }],
+      extensions: ["bazaar"],
+      signers: { "stellar:*": ["GDSB5RG7NZVRJMS7KWTPUWTXNVX7W4X5HMALNGASBCPWAUKHN3IESI24"] },
+    };
+
+    const discovery = await discoverSigners(BASE_CONFIG, stubFetch(() => json(wildcard)));
+    assert.deepEqual(discovery.signers, wildcard.signers["stellar:*"]);
+  });
+
+  it("still prefers an exact network key over the wildcard", async () => {
+    const both = {
+      signers: {
+        "stellar:testnet": ["GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN"],
+        "stellar:*": ["GDSB5RG7NZVRJMS7KWTPUWTXNVX7W4X5HMALNGASBCPWAUKHN3IESI24"],
+      },
+    };
+
+    const discovery = await discoverSigners(BASE_CONFIG, stubFetch(() => json(both)));
+    assert.deepEqual(discovery.signers, both.signers["stellar:testnet"]);
+  });
 });
 
 describe("discoverAll", () => {

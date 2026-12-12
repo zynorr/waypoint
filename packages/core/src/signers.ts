@@ -87,11 +87,15 @@ export async function discoverSigners(
   // The facilitator keys its signers by x402's network id, which is
   // `stellar:pubnet` on mainnet. Looking up cfg.network directly would silently
   // find nothing on mainnet.
-  const published = body.signers?.[toX402NetworkId(cfg.network)];
+  //
+  // Some facilitators publish a wildcard `stellar:*` key covering every Stellar
+  // network instead — Rail402 does this with 25+ signers. Verified 2026-12-12.
+  const networkId = toX402NetworkId(cfg.network);
+  const published = body.signers?.[networkId] ?? body.signers?.["stellar:*"];
 
   if (!Array.isArray(published) || published.length === 0) {
     throw new SignerDiscoveryError(
-      `${cfg.name}: /supported published no signers for ${toX402NetworkId(cfg.network)}`,
+      `${cfg.name}: /supported published no signers for ${networkId} (and no stellar:* wildcard)`,
       source,
     );
   }

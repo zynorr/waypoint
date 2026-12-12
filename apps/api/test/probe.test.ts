@@ -14,9 +14,10 @@ async function withServer(
   body: string,
   run: (url: string) => Promise<void>,
   contentType = "application/json",
+  extraHeaders: Record<string, string> = {},
 ): Promise<void> {
   const server = createServer((_req, res) => {
-    res.writeHead(status, { "content-type": contentType });
+    res.writeHead(status, { "content-type": contentType, ...extraHeaders });
     res.end(body);
   });
 
@@ -121,5 +122,49 @@ describe("probeEndpoint", () => {
     assert.equal(outcome.status, "unreachable");
     assert.equal(outcome.probe.httpStatus, 0);
     assert.ok((outcome.probe.error ?? "").length > 0);
+  });
+
+  // Both live sellers probed on 2026-12-12 (paid-price-api.vercel.app and
+  // demo.rail402.dev) return a JSON body of `{}` and put the terms base64 in
+  // this header. Reading only the body silently finds nothing.
+  it("reads the challenge from the Payment-Required header when the body is empty", async () => {
+    const challenge = JSON.stringify({
+      x402Version: 2,
+      error: "Payment required",
+      accepts: [
+        {
+          scheme: "exact",
+          network: "stellar:testnet",
+          amount: "10000",
+          asset: USDC,
+          payTo: PAY_TO,
+          maxTimeoutSeconds: 300,
+          extra: { areFeesSponsored: true },
+        },
+      ],
+    });
+    const encoded = Buffer.from(challenge, "utf8").toString("base64");
+
+    await withServer(402, "{}", async (url) => {
+      const outcome = await probeEndpoint(url);
+      assert.equal(outcome.status, "verified");
+      assert.equal(outcome.probe.challengeSource, "header");
+      assert.deepEqual(outcome.terms, {
+        network: "stellar:testnet",
+        payTo: PAY_TO,
+        assetContract: USDC,
+        amountRaw: "10000",
+      });
+      // The stored raw evidence is the decoded challenge, not the empty body.
+      assert.equal(outcome.raw, challenge);
+    }, "application/json", { "payment-required": encoded });
+  });
+
+  it("still reads a challenge from the body when no header is present", async () => {
+    await withServer(402, challenge(), async (url) => {
+      const outcome = await probeEndpoint(url);
+      assert.equal(outcome.status, "verified");
+      assert.equal(outcome.probe.challengeSource, "body");
+    });
   });
 });
