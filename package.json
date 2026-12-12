@@ -12,9 +12,10 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"packages/core/test/*.test.ts\"",
+    "test": "node --test \"packages/core/test/*.test.ts\" \"apps/api/test/*.test.ts\"",
     "test:core": "node --test \"packages/core/test/*.test.ts\"",
-    "typecheck": "tsc -p packages/core/tsconfig.json",
+    "test:api": "node --test \"apps/api/test/*.test.ts\"",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p apps/api/tsconfig.json",
     "verify": "npm run typecheck && npm test"
   },
   "devDependencies": {

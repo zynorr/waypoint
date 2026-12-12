@@ -1,0 +1,141 @@
+import type { DatabaseSync } from "node:sqlite";
+
+import type { Network, NetworkStats } from "@waypoint/core";
+
+import {
+  getSeller,
+  getStats,
+  listCategories,
+  listRejected,
+  listSellers,
+  listSettlements,
+} from "./repo.ts";
+
+/**
+ * HTTP surface. Deliberately a hand-rolled dispatcher over `node:http`: the API
+ * has six read routes and no middleware needs, so a framework would be weight
+ * without benefit. Adding one would also break the "clone and run" promise.
+ */
+
+export interface ApiResponse {
+  status: number;
+  body: unknown;
+}
+
+const NETWORKS: readonly Network[] = ["stellar:testnet", "stellar:mainnet"];
+const WINDOWS: readonly NetworkStats["window"][] = ["24h", "7d", "30d"];
+
+function badRequest(message: string): ApiResponse {
+  return { status: 400, body: { error: "bad_request", message } };
+}
+
+function parseNetwork(raw: string | null): Network | null {
+  if (raw === null || raw === "") return "stellar:testnet";
+  return NETWORKS.includes(raw as Network) ? (raw as Network) : null;
+}
+
+function parseWindow(raw: string | null): NetworkStats["window"] | null {
+  if (raw === null || raw === "") return "30d";
+  return WINDOWS.includes(raw as NetworkStats["window"])
+    ? (raw as NetworkStats["window"])
+    : null;
+}
+
+/** `category` may repeat, or arrive comma-joined as the web client sends it. */
+function parseList(values: string[]): string[] | undefined {
+  const out = values.flatMap((value) => value.split(",")).map((v) => v.trim()).filter(Boolean);
+  return out.length > 0 ? out : undefined;
+}
+
+export function handleRequest(
+  db: DatabaseSync,
+  method: string,
+  rawUrl: string,
+): ApiResponse {
+  const url = new URL(rawUrl, "http://localhost");
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+
+  if (method === "GET" && path === "/health") {
+    return { status: 200, body: { ok: true } };
+  }
+
+  if (method !== "GET") {
+    return { status: 405, body: { error: "method_not_allowed", message: `${method} not supported` } };
+  }
+
+  const network = parseNetwork(url.searchParams.get("network"));
+  if (network === null) {
+    return badRequest(
+      `network must be one of ${NETWORKS.join(", ")}; got ${String(url.searchParams.get("network"))}`,
+    );
+  }
+
+  /* -------------------------------------------------------------- sellers -- */
+  if (path === "/v1/sellers") {
+    return {
+      status: 200,
+      body: listSellers(db, {
+        network,
+        q: url.searchParams.get("q") ?? undefined,
+        category: parseList(url.searchParams.getAll("category")),
+        asset: url.searchParams.get("asset") ?? undefined,
+        maxPrice: url.searchParams.get("maxPrice") ?? undefined,
+        sort: url.searchParams.get("sort") ?? undefined,
+        cursor: url.searchParams.get("cursor"),
+        limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : undefined,
+      }),
+    };
+  }
+
+  const sellerMatch = /^\/v1\/sellers\/(.+)$/.exec(path);
+  if (sellerMatch) {
+    const id = decodeURIComponent(sellerMatch[1] ?? "");
+    const seller = getSeller(db, id);
+    if (!seller) {
+      return { status: 404, body: { error: "not_found", message: `no seller "${id}"` } };
+    }
+    return { status: 200, body: seller };
+  }
+
+  /* ---------------------------------------------------------- settlements -- */
+  if (path === "/v1/settlements") {
+    return {
+      status: 200,
+      body: listSettlements(db, {
+        network,
+        sellerId: url.searchParams.get("sellerId") ?? undefined,
+        asset: url.searchParams.get("asset") ?? undefined,
+        cursor: url.searchParams.get("cursor"),
+        limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : undefined,
+      }),
+    };
+  }
+
+  /* ------------------------------------------------------------- rejected -- */
+  if (path === "/v1/rejected") {
+    return {
+      status: 200,
+      body: listRejected(db, {
+        network,
+        cursor: url.searchParams.get("cursor"),
+        limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : undefined,
+      }),
+    };
+  }
+
+  /* ---------------------------------------------------------------- stats -- */
+  if (path === "/v1/stats") {
+    const window = parseWindow(url.searchParams.get("window"));
+    if (window === null) {
+      return badRequest(`window must be one of ${WINDOWS.join(", ")}`);
+    }
+    return { status: 200, body: getStats(db, network, window) };
+  }
+
+  /* ----------------------------------------------------------- categories -- */
+  if (path === "/v1/categories") {
+    return { status: 200, body: listCategories(db, network) };
+  }
+
+  return { status: 404, body: { error: "not_found", message: `no route for GET ${path}` } };
+}

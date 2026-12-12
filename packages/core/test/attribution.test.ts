@@ -11,6 +11,7 @@ import {
   decodeSymbol,
   EnvelopeParseError,
   parseEnvelope,
+  toBaseUnits,
   toDecimalString,
 } from "../src/index.ts";
 import type {
@@ -232,6 +233,28 @@ describe("amount formatting", () => {
     assert.equal(toDecimalString(12_345_678n, 7), "1.2345678");
     assert.equal(toDecimalString(-1n, 7), "-0.0000001");
     assert.equal(toDecimalString(123n, 0), "123");
+  });
+
+  it("round-trips through toBaseUnits", () => {
+    for (const [amount, decimals] of [
+      ["0.0001", 7],
+      ["1.2345678", 7],
+      ["0", 7],
+      ["45.4508", 7],
+      ["-0.0000001", 7],
+      ["123", 0],
+    ] as const) {
+      const base = toBaseUnits(amount, decimals);
+      assert.equal(toDecimalString(base, decimals), amount, `round-trip failed for ${amount}`);
+    }
+  });
+
+  it("rejects malformed amounts instead of coercing them", () => {
+    assert.throws(() => toBaseUnits("abc", 7), TypeError);
+    assert.throws(() => toBaseUnits("1.2.3", 7), TypeError);
+    assert.throws(() => toBaseUnits("", 7), TypeError);
+    // more precision than the asset carries
+    assert.throws(() => toBaseUnits("0.00000001", 7), TypeError);
   });
 });
 

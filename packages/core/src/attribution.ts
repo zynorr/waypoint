@@ -135,6 +135,33 @@ export function toDecimalString(value: bigint, decimals: number): string {
   return negative ? `-${rendered}` : rendered;
 }
 
+/**
+ * Parse a human decimal string back into base units, so totals can be summed as
+ * integers instead of floats. Throws rather than guessing on malformed input.
+ */
+export function toBaseUnits(value: string, decimals: number): bigint {
+  const trimmed = value.trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) {
+    throw new TypeError(`not a decimal amount: ${JSON.stringify(value)}`);
+  }
+
+  const negative = trimmed.startsWith("-");
+  const digits = negative ? trimmed.slice(1) : trimmed;
+  const parts = digits.split(".");
+  const whole = parts[0] ?? "0";
+  const frac = parts[1] ?? "";
+
+  if (frac.length > decimals) {
+    throw new TypeError(
+      `amount ${JSON.stringify(value)} has more fractional digits than the asset's ${decimals}`,
+    );
+  }
+
+  const padded = frac.padEnd(decimals, "0");
+  const magnitude = BigInt(whole) * 10n ** BigInt(decimals) + BigInt(padded === "" ? "0" : padded);
+  return negative ? -magnitude : magnitude;
+}
+
 /* ------------------------------------------------------------------ the predicate */
 
 interface DecodedInvocation {

@@ -1,0 +1,16 @@
+{
+  "name": "@waypoint/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read API over the Waypoint settlement index. Zero runtime dependencies.",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "ingest": "node scripts/ingest.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@waypoint/core": "*"
+  }
+}

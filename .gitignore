@@ -45,3 +45,14 @@ _research/*.out
 _research/commit-msg.txt
 apps/web/dev.out
 apps/web/dev.err
+apps/api/api.out
+apps/api/api.err
+apps/api/ingest.out
+apps/api/ingest.err
+
+# sqlite sidecars from a running server
+*.db-shm
+*.db-wal
+
+# UI verification artifacts
+.ux-evidence/
