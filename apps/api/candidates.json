@@ -1,0 +1,14 @@
+{
+  "_note": "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. There is no Bazaar catalog on the OpenZeppelin facilitator (verified: /supported publishes no extensions field), so candidates cannot be discovered automatically and must be supplied here by a human. Deliberately empty: adding an unverified URL would put a listing in the registry that no machine earned.",
+  "_schema": {
+    "id": "stable slug, unique across networks",
+    "name": "display name",
+    "description": "one or two sentences, plain English",
+    "endpoint": "absolute https URL that is expected to answer 402",
+    "category": "free text; rendered as a filter chip",
+    "network": "stellar:testnet | stellar:mainnet",
+    "repoUrl": "optional",
+    "docsUrl": "optional"
+  },
+  "candidates": []
+}

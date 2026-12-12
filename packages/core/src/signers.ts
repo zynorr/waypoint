@@ -1,4 +1,5 @@
 import type { Network } from "./types.ts";
+import { toX402NetworkId } from "./networks.ts";
 
 /**
  * Facilitator signer discovery.
@@ -83,11 +84,14 @@ export async function discoverSigners(
   }
 
   const body = (await response.json()) as SupportedResponse;
-  const published = body.signers?.[cfg.network];
+  // The facilitator keys its signers by x402's network id, which is
+  // `stellar:pubnet` on mainnet. Looking up cfg.network directly would silently
+  // find nothing on mainnet.
+  const published = body.signers?.[toX402NetworkId(cfg.network)];
 
   if (!Array.isArray(published) || published.length === 0) {
     throw new SignerDiscoveryError(
-      `${cfg.name}: /supported published no signers for ${cfg.network}`,
+      `${cfg.name}: /supported published no signers for ${toX402NetworkId(cfg.network)}`,
       source,
     );
   }

@@ -151,3 +151,65 @@ node scripts/record-fixture.mjs --hash <hash> --network testnet \
   --out fixtures/<name>.json --note "<why this exists>"
 ```
 
+---
+
+## 6. x402 wire facts
+
+Source: `developers.stellar.org/docs/build/agentic-payments/x402/seller-and-agent-guide`
+(and the live `/supported` response).
+
+### Network ids are not ours
+
+| Network | x402 network id | USDC contract (7 decimals) |
+|---|---|---|
+| Testnet | `stellar:testnet` | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| Mainnet | **`stellar:pubnet`** | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75` |
+
+> ⚠️ **Mainnet is `stellar:pubnet`, not `stellar:mainnet`.** Reading
+> `signers["stellar:mainnet"]` finds nothing and looks like "the facilitator
+> published no signers". `packages/core/src/networks.ts` is the only place that
+> translates; a regression test asserts both directions.
+
+### Prices are base units, not decimals
+
+A dollar price such as `"$0.01"` is converted to USDC base units — on
+`stellar:testnet` that is `amount: "100000"`. To charge in another SEP-41
+token, the price is:
+
+```
+{ "asset": "<contract id>", "amount": "<base units>" }
+```
+
+So a challenge carries **base units** while our wire type carries human
+decimals. Convert with `toDecimalString(raw, decimals)`; never divide in floats.
+
+### `/supported` shape (verified live, 2026-12-12)
+
+```json
+{ "kinds":   [ { "extra": { "areFeesSponsored": true },
+                 "network": "stellar:testnet",
+                 "scheme": "exact",
+                 "x402Version": 2 } ],
+  "signers": { "stellar:testnet": ["GCNJB6V5Y…"] } }
+```
+
+> The OpenZeppelin facilitator publishes **no `extensions` field**, so it has
+> **no Bazaar** catalog. There is no discovery API to enumerate sellers from —
+> candidates must be supplied explicitly. Do not invent a catalog endpoint.
+
+### The 402 body is stored raw, deliberately
+
+I could not obtain a verbatim example 402 payload from the docs (the guide
+truncated before the response example, and the `simple-paywall` server sources
+are not published as plain text). Rather than guess at field names, the probe:
+
+1. stores the seller's **raw body verbatim** and shows it in the UI, and
+2. extracts only fields it recognises: `accepts[]`, `scheme`, `network`,
+   `payTo`, `asset` (or `extra.asset`), `maxAmountRequired` (or `amount`).
+
+A body that parses but does not yield those fields is recorded as `pending`
+with the reason, never `verified`. Once a real seller is probed, the raw body is
+the evidence needed to correct the extractor — and correcting it will not have
+to fabricate anything.
+
+

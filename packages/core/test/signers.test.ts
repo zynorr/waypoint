@@ -7,7 +7,9 @@ import {
   buildSignerMap,
   discoverAll,
   discoverSigners,
+  fromX402NetworkId,
   SignerDiscoveryError,
+  toX402NetworkId,
 } from "../src/index.ts";
 import type { FacilitatorConfig } from "../src/index.ts";
 
@@ -145,6 +147,50 @@ describe("buildSignerMap", () => {
     assert.equal(map.get("GAAA"), "OpenZeppelin Relayer");
     assert.equal(map.get("GBBB"), "OpenZeppelin Relayer");
     assert.equal(map.size, 2);
+  });
+});
+
+describe("x402 network ids", () => {
+  it("looks up mainnet signers under stellar:pubnet, not stellar:mainnet", async () => {
+    const payload = {
+      signers: { "stellar:pubnet": ["GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN"] },
+    };
+
+    const discovery = await discoverSigners(
+      { ...BASE_CONFIG, network: "stellar:mainnet" },
+      stubFetch(() => json(payload)),
+    );
+
+    assert.deepEqual(discovery.signers, payload.signers["stellar:pubnet"]);
+    // Internally we keep our own vocabulary.
+    assert.equal(discovery.network, "stellar:mainnet");
+  });
+
+  it("does not find mainnet signers published under the wrong key", async () => {
+    const wrongKey = {
+      signers: { "stellar:mainnet": ["GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN"] },
+    };
+
+    await assert.rejects(
+      () =>
+        discoverSigners(
+          { ...BASE_CONFIG, network: "stellar:mainnet" },
+          stubFetch(() => json(wrongKey)),
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof SignerDiscoveryError);
+        assert.match(error.message, /stellar:pubnet/);
+        return true;
+      },
+    );
+  });
+
+  it("maps ids both ways and refuses unknown ones", () => {
+    assert.equal(toX402NetworkId("stellar:mainnet"), "stellar:pubnet");
+    assert.equal(toX402NetworkId("stellar:testnet"), "stellar:testnet");
+    assert.equal(fromX402NetworkId("stellar:pubnet"), "stellar:mainnet");
+    assert.equal(fromX402NetworkId("stellar:testnet"), "stellar:testnet");
+    assert.equal(fromX402NetworkId("stellar:futurenet"), null);
   });
 });
 
