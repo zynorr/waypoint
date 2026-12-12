@@ -438,7 +438,7 @@ export const MOCK_SELLERS: Seller[] = [
 
 export const MOCK_SETTLEMENTS: Settlement[] = [
   {
-    txHash: "5a09784591c2d8f03e4b7a129d6f4081bc2a71e93f04d6c8e2a17f5940db6733",
+    txHash: "7a3f0e9d2c4b6a8f1e3d5c7b9a0f2e4d6c8b0a2f4e6d8c0b2a4f6e8d0c2b4a68",
     network: "stellar:testnet",
     ledger: 1492814,
     closedAt: minsAgo(2),

@@ -3,7 +3,10 @@ import { CodeBlock } from "../components/CodeBlock";
 import { getApiBaseUrl } from "../lib/api";
 
 const CURL_EXAMPLE = `# Set VITE_API_URL to point at a running instance; localhost is the default.
-curl -s "http://localhost:8787/v1/sellers?network=stellar:testnet&asset=USDC&sort=volume" | jq .`;
+curl -s -G "http://localhost:8787/v1/sellers" \\
+  --data-urlencode "network=stellar:testnet" \\
+  --data-urlencode "asset=USDC" \\
+  --data-urlencode "sort=volume" | jq .`;
 
 const SELLERS_RESPONSE = `{
   "items": [
