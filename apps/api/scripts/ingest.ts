@@ -52,14 +52,23 @@ loadDotEnv(path.resolve(process.cwd(), ".env"));
 const NETWORK_KEY = arg("network", process.env.STELLAR_NETWORK === "mainnet" ? "mainnet" : "testnet");
 const LOOKBACK = Number(arg("lookback", "2000"));
 const MAX_TX = Number(arg("max-tx", "120"));
+/** How many of a facilitator's signers to sample for transaction history. */
+const SIGNER_SAMPLE = Number(arg("signers", "8"));
+
+interface FacilitatorSpec {
+  name: string;
+  /** Base URL; discovery appends /supported. */
+  url: string;
+  /** Env var holding the bearer token, when the facilitator requires one. */
+  apiKeyEnv?: string;
+}
 
 interface NetworkConfig {
   network: Network;
   rpc: string;
   horizon: string;
   usdc: string;
-  facilitatorUrl: string;
-  apiKeyEnv: string;
+  facilitators: FacilitatorSpec[];
 }
 
 const CONFIG: Record<string, NetworkConfig> = {
@@ -68,16 +77,35 @@ const CONFIG: Record<string, NetworkConfig> = {
     rpc: "https://soroban-testnet.stellar.org",
     horizon: "https://horizon-testnet.stellar.org",
     usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-    facilitatorUrl: "https://channels.openzeppelin.com/x402/testnet",
-    apiKeyEnv: "X402_FACILITATOR_TESTNET_API_KEY",
+    facilitators: [
+      {
+        name: "OpenZeppelin Relayer",
+        url: "https://channels.openzeppelin.com/x402/testnet",
+        apiKeyEnv: "X402_FACILITATOR_TESTNET_API_KEY",
+      },
+      {
+        // Public: /supported needs no token. Publishes 25+ signers under a
+        // `stellar:*` wildcard and declares extensions: ["bazaar"].
+        // Verified 2026-12-12.
+        name: "Rail402",
+        url: "https://testnet.rail402.dev",
+      },
+    ],
   },
   mainnet: {
     network: "stellar:mainnet",
     rpc: "https://mainnet.sorobanrpc.com",
     horizon: "https://horizon.stellar.org",
     usdc: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-    facilitatorUrl: "https://channels.openzeppelin.com/x402",
-    apiKeyEnv: "X402_FACILITATOR_MAINNET_API_KEY",
+    facilitators: [
+      {
+        name: "OpenZeppelin Relayer",
+        url: "https://channels.openzeppelin.com/x402",
+        apiKeyEnv: "X402_FACILITATOR_MAINNET_API_KEY",
+      },
+      // Rail402's mainnet base URL is not verified, so it is deliberately absent
+      // rather than guessed. Add it once /supported has been seen to answer.
+    ],
   },
 };
 
@@ -229,32 +257,49 @@ async function fetchTransaction(hash: string): Promise<ObservedTransaction | nul
 /* ------------------------------------------------------------------- run */
 
 async function main(): Promise<void> {
-  const apiKey = process.env[cfg.apiKeyEnv] ?? "";
-  if (apiKey === "") {
-    console.error(
-      `[ingest] ${cfg.apiKeyEnv} is not set, so facilitator signers cannot be discovered\n` +
-        `         and nothing can be attributed. Generate a key first:\n` +
-        `         testnet: curl -X POST https://channels.openzeppelin.com/testnet/gen\n` +
-        `         mainnet: https://channels.openzeppelin.com/gen`,
-    );
-    process.exit(1);
-  }
-
   const health = await rpc<{ latestLedger: number; oldestLedger?: number }>("getHealth", {});
   const latest = health.latestLedger;
   const oldest = health.oldestLedger ?? latest - 120_960;
   const start = Math.max(oldest, latest - LOOKBACK);
   console.log(`[ingest] ${cfg.network} ledgers ${start}..${latest} (retention floor ${oldest})`);
 
-  const discovery = await discoverSigners({
-    name: "OpenZeppelin Relayer",
-    url: cfg.facilitatorUrl,
-    network: cfg.network,
-    apiKey,
-  });
-  const signers = buildSignerMap([discovery]);
-  console.log(`[ingest] ${signers.size} facilitator signer(s) from ${discovery.source}`);
-  for (const account of signers.keys()) console.log(`         ${account}`);
+  // Discover every configured facilitator. A missing API key skips that one
+  // rather than aborting the run — Rail402 needs no token, OpenZeppelin does.
+  const discoveries: Array<Awaited<ReturnType<typeof discoverSigners>>> = [];
+  for (const spec of cfg.facilitators) {
+    const apiKey = spec.apiKeyEnv ? (process.env[spec.apiKeyEnv] ?? "") : "";
+    if (spec.apiKeyEnv !== undefined && apiKey === "") {
+      console.warn(
+        `[ingest] skipping ${spec.name}: ${spec.apiKeyEnv} is not set ` +
+          `(testnet keys: curl -X POST https://channels.openzeppelin.com/testnet/gen)`,
+      );
+      continue;
+    }
+    try {
+      const discovery = await discoverSigners({
+        name: spec.name,
+        url: spec.url,
+        network: cfg.network,
+        ...(apiKey !== "" ? { apiKey } : {}),
+      });
+      discoveries.push(discovery);
+      console.log(
+        `[ingest] ${spec.name}: ${discovery.signers.length} signer(s) from ${discovery.source}`,
+      );
+    } catch (error) {
+      console.warn(
+        `[ingest] ${spec.name} unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  if (discoveries.length === 0) {
+    console.error("[ingest] no facilitator could be queried, so nothing can be attributed.");
+    process.exit(1);
+  }
+
+  const signers = buildSignerMap(discoveries);
+  console.log(`[ingest] ${signers.size} distinct signer(s) across ${discoveries.length} facilitator(s)`);
 
   const tokens = new Map([
     [
@@ -286,10 +331,17 @@ async function main(): Promise<void> {
     }
   } else {
     // Targeted: the facilitator's own history already contains the settlements
-    // it paid the fee for.
-    for (const signer of signers.keys()) {
-      const found = await fetchSignerTransactions(signer, 2);
-      console.log(`[ingest] ${signer} -> ${found.length} transaction(s)`);
+    // it paid the fee for. Rail402 publishes 25+ signers, so the sample is
+    // capped to bound the number of Horizon calls in one run.
+    const signerList = [...signers.keys()].slice(0, SIGNER_SAMPLE);
+    console.log(
+      `[ingest] sampling ${signerList.length} of ${signers.size} signer(s) (--signers to change)`,
+    );
+    for (const signer of signerList) {
+      const found = await fetchSignerTransactions(signer, 1);
+      if (found.length > 0) {
+        console.log(`[ingest] ${signer.slice(0, 8)}… -> ${found.length} transaction(s)`);
+      }
       candidates.push(...found);
     }
   }
@@ -397,6 +449,23 @@ async function main(): Promise<void> {
      ON CONFLICT(network) DO UPDATE SET cursor=excluded.cursor,
        last_ledger=excluded.last_ledger, updated_at=excluded.updated_at`,
   ).run(cfg.network, null, latest, now);
+
+  // Join settlements to listed sellers by payout address. A settlement with no
+  // matching listing stays unattributed — a real and common outcome, and the UI
+  // renders it as such rather than guessing.
+  const joined = db
+    .prepare(
+      `UPDATE settlements
+          SET seller_id = (
+            SELECT id FROM sellers WHERE sellers.pay_to = settlements.to_account LIMIT 1
+          )
+        WHERE seller_id IS NULL
+          AND to_account IN (SELECT pay_to FROM sellers WHERE pay_to <> '')`,
+    )
+    .run();
+  if (joined.changes > 0) {
+    console.log(`[ingest] attributed ${joined.changes} settlement(s) to listed sellers by payTo`);
+  }
 
   const totals = db
     .prepare(
