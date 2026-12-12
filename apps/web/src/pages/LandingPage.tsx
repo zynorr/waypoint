@@ -37,7 +37,7 @@ const MCP_SNIPPET = `{
   "mcpServers": {
     "waypoint": {
       "command": "node",
-      "args": ["apps/mcp/dist/index.js"],
+      "args": ["apps/mcp/src/index.ts"],
       "env": { "WAYPOINT_API_URL": "http://localhost:8787" }
     }
   }

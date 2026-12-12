@@ -142,7 +142,7 @@ export function DocsPage() {
         <p className="max-w-[68ch] text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
           MCP server (run locally, stdio transport):{" "}
           <code className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs text-[var(--text)]">
-            node apps/mcp/dist/index.js
+            node apps/mcp/src/index.ts
           </code>
           . Exposes three read-only discovery tools:{" "}
           <code className="font-mono text-xs text-[var(--text)]">list_sellers</code>,{" "}

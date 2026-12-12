@@ -56,3 +56,4 @@ apps/api/ingest.err
 
 # UI verification artifacts
 .ux-evidence/
+apps/mcp/install.out

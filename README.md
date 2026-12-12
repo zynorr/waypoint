@@ -57,12 +57,13 @@ Honest snapshot. Nothing below is marked done unless it runs.
 | Piece | State |
 |---|---|
 | Attribution predicate (`@waypoint/core`) | **Done.** Unit-tested, including the recorded false positive and single-signer fallback. |
-| Facilitator signer discovery | **Done.** Reads `/supported`, keeps partial results across facilitators, refuses an empty or malformed signer list. |
+| Facilitator signer discovery | **Done.** Reads `/supported` under x402's own network ids (`stellar:pubnet` on mainnet), keeps partial results, refuses empty or malformed signers. |
 | Wire types shared with the UI and MCP | **Done.** `packages/core/src/types.ts`. |
-| Ledger scanner (`apps/indexer`) | **Not started.** |
-| Read API (`apps/api`) | **Not started.** |
-| Web UI (`apps/web`) | **Not started.** Built separately against `UI-PROMPT.md`. |
-| MCP server (`apps/mcp`) | **Not started.** |
+| Ledger scanner (`apps/api/scripts/ingest.ts`) | **Done.** Reads the chain, stores settlements and rejects. |
+| Read API (`apps/api`) | **Done.** Six routes, `node:http` + `node:sqlite`, no dependencies. |
+| Probe worker (`apps/api/scripts/probe.ts`) | **Done.** Lists a seller only after a real 402 with a usable challenge. Candidate list is empty because no verified public endpoint is known. |
+| MCP server (`apps/mcp`) | **Done.** Three tools over stdio: `list_sellers`, `search_sellers`, `get_seller_trust`. |
+| Web UI (`apps/web`) | **Done.** Vite + React against the same wire types. |
 
 MPP sessions are **out of scope** for now. x402 only.
 

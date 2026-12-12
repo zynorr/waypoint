@@ -1,0 +1,16 @@
+{
+  "name": "@waypoint/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server exposing the Waypoint registry and trust signals to agents.",
+  "scripts": {
+    "start": "node src/index.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@waypoint/core": "*",
+    "zod": "^4.6.7"
+  }
+}
