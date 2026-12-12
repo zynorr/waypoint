@@ -379,6 +379,8 @@ export function SellerDetailPage({
         sellerName={seller.name}
         probedAt={probe?.probedAt}
         challenge={probe?.challenge}
+        challengeRaw={probe?.challengeRaw}
+        challengeSource={probe?.challengeSource}
       />
     </div>
   );

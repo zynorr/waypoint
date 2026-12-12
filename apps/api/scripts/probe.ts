@@ -127,6 +127,11 @@ for (const candidate of candidates) {
 
   const probe = {
     ...outcome.probe,
+    // The genuine payload, unmodified. The UI shows this rather than our
+    // normalised summary, because a label that says "the 402 body" must be the
+    // 402 body. Both live sellers put the terms in a header, so the source is
+    // recorded too.
+    challengeRaw: outcome.raw,
     ...(price && outcome.terms
       ? {
           challenge: {

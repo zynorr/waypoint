@@ -44,8 +44,8 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="animate-data-in relative z-10 w-full max-w-[680px] rounded-[22px] border border-[var(--border-strong)] bg-[var(--surface)] p-6 shadow-[var(--shadow-dash-frame)]">
-        <div className="mb-4 flex items-start justify-between gap-4">
+      <div className="animate-data-in relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-[680px] flex-col rounded-[22px] border border-[var(--border-strong)] bg-[var(--surface)] p-6 shadow-[var(--shadow-dash-frame)]">
+        <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
           <div>
             <h2
               id="wp-dialog-title"
@@ -67,7 +67,10 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
-        {children}
+        {/* Scrolls independently so a tall payload stays reachable while the
+            title and close button remain pinned — a 2400px challenge JSON
+            otherwise clips on a normal 900px viewport. */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );

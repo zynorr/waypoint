@@ -29,11 +29,18 @@ export interface ProbeChallenge {
   price: PriceQuote;
 }
 
+export type ChallengeSource = "header" | "body";
+
 export interface ProbeResult {
   probedAt: string; // ISO 8601
   httpStatus: number; // 402 expected
   latencyMs: number;
   challengeValid: boolean;
+  /** Where the challenge was read from. Both occur in the wild. */
+  challengeSource?: ChallengeSource;
+  /** The seller's 402 payload verbatim, whichever carrier it arrived on. */
+  challengeRaw?: string | null;
+  /** Waypoint's normalised view of the terms. Never presented as the raw body. */
   challenge?: ProbeChallenge;
   error?: string;
 }
