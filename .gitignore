@@ -43,3 +43,5 @@ apps/web/build.err
 apps/web/build.log
 _research/*.out
 _research/commit-msg.txt
+apps/web/dev.out
+apps/web/dev.err
