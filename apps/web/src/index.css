@@ -1,0 +1,322 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  /* Avero light theme palette (default) */
+  --bg: #F7F7F9;
+  --surface: #FFFFFF;
+  --surface-subtle: #F1F1F5;
+  --surface-hover: #F4F4F8;
+  --plan-surface: #F6F6F7;
+  --nav-glass: rgba(255, 255, 255, 0.84);
+
+  --border: rgba(13, 13, 18, 0.08);
+  --border-strong: rgba(13, 13, 18, 0.16);
+
+  --text: #0D0D12;
+  --text-secondary: #333338;
+  --text-muted: #606270;
+
+  --accent: #4143F6;
+  --accent-hover: #4244F6;
+  --accent-ink: #FFFFFF;
+  --accent-tint: rgba(65, 67, 246, 0.08);
+  --accent-border: rgba(65, 67, 246, 0.28);
+
+  --console-bg: #121218;
+  --console-surface: #1A1A23;
+  --console-border: rgba(255, 255, 255, 0.11);
+  --console-text: #F4F4F8;
+  --console-muted: #989AA8;
+
+  --success: #0E7C47;
+  --success-bg: rgba(14, 124, 71, 0.09);
+  --warning: #B45309;
+  --warning-bg: rgba(180, 83, 9, 0.09);
+  --warning-border: rgba(180, 83, 9, 0.26);
+  --danger: #B91C1C;
+
+  --grid-line: rgba(13, 13, 18, 0.045);
+  --wordmark-ink: rgba(13, 13, 18, 0.06);
+
+  --gradient-heading: linear-gradient(180deg, #5F5F66 0%, #0D0D12 85%);
+  --gradient-btn-primary: linear-gradient(
+    180deg,
+    #2F2F31 0%,
+    #242426 32%,
+    #1D1D1F 50%,
+    #242426 68%,
+    #2F2F31 100%
+  );
+
+  --shadow-btn-primary:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 10px rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(13, 13, 18, 0.16),
+    0 2px 4px rgba(13, 13, 18, 0.18),
+    0 10px 20px -6px rgba(13, 13, 18, 0.36);
+
+  --shadow-btn-secondary:
+    inset 0 0 0 2px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(13, 13, 18, 0.06),
+    0 2px 4px rgba(13, 13, 18, 0.06),
+    0 8px 18px -6px rgba(13, 13, 18, 0.14);
+
+  --shadow-card:
+    0 1px 2px rgba(13, 13, 18, 0.04),
+    0 4px 16px -4px rgba(13, 13, 18, 0.06);
+
+  --shadow-card-hover:
+    0 2px 6px rgba(13, 13, 18, 0.06),
+    0 12px 28px -8px rgba(65, 67, 246, 0.16);
+
+  --shadow-dash-frame:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(13, 13, 18, 0.05),
+    0 2px 6px -2px rgba(13, 13, 18, 0.05),
+    0 24px 48px -16px rgba(13, 13, 18, 0.12),
+    0 48px 96px -36px rgba(13, 13, 18, 0.14);
+
+  --shadow-dash-card:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(13, 13, 18, 0.04),
+    0 2px 4px -1px rgba(13, 13, 18, 0.04),
+    0 10px 24px -10px rgba(13, 13, 18, 0.1);
+
+  --shadow-plan:
+    0 0 0 1px rgba(13, 13, 18, 0.04),
+    0 1px 2px rgba(13, 13, 18, 0.04),
+    0 8px 16px -4px rgba(13, 13, 18, 0.05),
+    0 24px 48px -12px rgba(13, 13, 18, 0.09),
+    inset 0 2px 1px rgba(255, 255, 255, 0.9);
+
+  --shadow-tag-chip:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(13, 13, 18, 0.05),
+    0 2px 3px -1px rgba(13, 13, 18, 0.08),
+    0 6px 12px -4px rgba(13, 13, 18, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A0A0F;
+    --surface: #121219;
+    --surface-subtle: #181822;
+    --surface-hover: #1C1C27;
+    --plan-surface: #15151E;
+    --nav-glass: rgba(18, 18, 25, 0.84);
+
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+
+    --text: #F4F4F8;
+    --text-secondary: #B8BAC8;
+    --text-muted: #84879A;
+
+    --accent: #686BFF;
+    --accent-hover: #7B7EFF;
+    --accent-ink: #FFFFFF;
+    --accent-tint: rgba(104, 107, 255, 0.13);
+    --accent-border: rgba(104, 107, 255, 0.36);
+
+    --console-bg: #07070B;
+    --console-surface: #101017;
+    --console-border: rgba(255, 255, 255, 0.1);
+    --console-text: #F4F4F8;
+    --console-muted: #9093A4;
+
+    --success: #34D399;
+    --success-bg: rgba(52, 211, 153, 0.12);
+    --warning: #FBBF24;
+    --warning-bg: rgba(251, 191, 36, 0.12);
+    --warning-border: rgba(251, 191, 36, 0.3);
+    --danger: #F87171;
+
+    --grid-line: rgba(255, 255, 255, 0.038);
+    --wordmark-ink: rgba(255, 255, 255, 0.055);
+
+    --gradient-heading: linear-gradient(180deg, #FFFFFF 15%, #A1A4B8 100%);
+    --gradient-btn-primary: linear-gradient(
+      180deg,
+      #4E50FA 0%,
+      #4143F6 55%,
+      #3638DC 100%
+    );
+
+    --shadow-btn-primary:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 0 0 1px rgba(104, 107, 255, 0.4),
+      0 6px 18px -4px rgba(65, 67, 246, 0.45);
+
+    --shadow-btn-secondary:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 4px 14px -4px rgba(0, 0, 0, 0.5);
+
+    --shadow-card:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 1px 2px rgba(0, 0, 0, 0.35),
+      0 8px 24px -8px rgba(0, 0, 0, 0.45);
+
+    --shadow-card-hover:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 4px 12px rgba(0, 0, 0, 0.45),
+      0 14px 32px -10px rgba(104, 107, 255, 0.24);
+
+    --shadow-dash-frame:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 24px 60px -16px rgba(0, 0, 0, 0.7);
+
+    --shadow-dash-card:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 10px 24px -10px rgba(0, 0, 0, 0.55);
+
+    --shadow-plan:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 24px 48px -12px rgba(0, 0, 0, 0.65);
+
+    --shadow-tag-chip:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 0 0 1px rgba(255, 255, 255, 0.09),
+      0 4px 10px -2px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.avero-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, #000 45%, transparent 98%);
+  mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, #000 45%, transparent 98%);
+}
+
+.avero-heading-grad {
+  background-image: var(--gradient-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.avero-btn-primary {
+  background: var(--gradient-btn-primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-btn-primary);
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.avero-btn-primary:hover {
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+  transform: translateY(-1px);
+}
+
+.avero-btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-btn-secondary);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.avero-btn-secondary:hover {
+  transform: translateY(-1px);
+  color: var(--accent);
+}
+
+.avero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.avero-card-interactive:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+.avero-dash-frame {
+  background: var(--plan-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-dash-frame);
+}
+
+.avero-dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-dash-card);
+}
+
+.avero-plan-card {
+  background: var(--plan-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-plan);
+}
+
+.avero-tag-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-tag-chip);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes wp-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-data-in {
+  animation: wp-fade-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

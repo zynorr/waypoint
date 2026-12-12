@@ -36,4 +36,10 @@ _research/*.log
 _research/*.err
 _research/mainnet_hashes.txt
 _research/cctp_inbound.txt
+
+# local build diagnostics
+apps/web/build.out
+apps/web/build.err
+apps/web/build.log
+_research/*.out
 _research/commit-msg.txt
