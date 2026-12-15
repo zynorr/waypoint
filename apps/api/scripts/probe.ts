@@ -17,6 +17,7 @@ import { ALLOWLISTED_TOKENS, toDecimalString, tokenMap } from "@waypoint/core";
 import type { Asset, Network, PriceQuote } from "@waypoint/core";
 
 import { migrate, openDatabase } from "../src/db.ts";
+import { beat } from "../src/heartbeat.ts";
 import { probeEndpoint } from "../src/probe.ts";
 import { deriveStatus, ratioToUptime } from "../src/status.ts";
 
@@ -287,6 +288,9 @@ async function runPass(): Promise<void> {
   }
 
   console.log(`[probe] verified ${verified}, pending ${pending}, unreachable ${unreachable}`);
+  // Publish that this pass ran, so `/health` can report whether the writers are
+  // alive instead of leaving it to log archaeology.
+  beat(db, "probe");
 }
 
 await runPass();

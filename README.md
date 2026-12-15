@@ -380,6 +380,43 @@ The image runs three processes
 | `probe` | every `PROBE_INTERVAL_SECONDS` (300) | re-verify sellers, accumulate uptime, decay status |
 | `ingest` | every `INGEST_INTERVAL_SECONDS` (900) | attribute new settlements, link them to sellers |
 
+### Checking that it is actually running
+
+`GET /health` answers the question the uptime check cannot: **are the writers
+alive, or is this a healthy-looking API serving a frozen index?**
+
+```json
+{
+  "ok": true,
+  "network": "stellar:testnet",
+  "index": { "settlements": 7, "rejected": 25, "sellers": 3 },
+  "workers": {
+    "supervisor": { "lastBeatAt": "…", "ageSeconds": 12, "running": true },
+    "probe":      { "lastBeatAt": "…", "ageSeconds": 41, "running": true },
+    "ingest":     { "lastBeatAt": "…", "ageSeconds": 380, "running": true }
+  },
+  "workersRunning": true
+}
+```
+
+`ok` only means the read path answers. Each writer records when it last ran, and
+`running` is `null` — not `false` — when it has never run at all, because "never"
+and "stopped" are different failures. `workersRunning` requires the supervisor and
+the probe to both be fresh.
+
+**If `workersRunning` is false but `ok` is true, the container is not running
+`supervise.mjs`.** That is what a start-command override looks like: Railway (and
+any platform with a "start command" field) will run *that* instead of the image's
+`CMD`, so only the HTTP server starts. Leave the start command empty, or set it to
+`npm start`, which runs the supervisor.
+
+### A public domain is required
+
+`railway.internal` only resolves inside Railway. Vercel is not inside Railway, so
+the proxy in `vercel.json` needs the service's **public** domain: Settings →
+Networking → Generate Domain. Without it, `/v1` cannot be reached and the UI stays
+on the recorded snapshot — silently and by design.
+
 ### How the UI decides what to show
 
 The data source is resolved **at runtime, not at build** — one bundle serves both

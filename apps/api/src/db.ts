@@ -120,6 +120,17 @@ export function migrate(db: DatabaseSync): void {
       last_ledger INTEGER,
       updated_at  TEXT NOT NULL
     );
+
+    -- Liveness of the writer processes, published rather than assumed.
+    --
+    -- A read API that serves but whose workers have stopped is a frozen index
+    -- wearing a healthy face. Writing a heartbeat on every probe pass, ingest run
+    -- and supervisor tick makes "are the writers running?" a question the health
+    -- endpoint can answer, instead of a log hunt.
+    CREATE TABLE IF NOT EXISTS runtime_heartbeat (
+      name    TEXT NOT NULL PRIMARY KEY,  -- supervisor | probe | ingest
+      beat_at TEXT NOT NULL
+    );
   `);
 }
 

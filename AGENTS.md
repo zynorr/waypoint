@@ -30,6 +30,7 @@ run it with what is already on their machine.
 | `packages/core/src/registry.ts` | Registry identity: one payout address is one seller. |
 | `packages/core/src/types.ts` | Wire types shared with the UI and the MCP server. |
 | `apps/api/` | Read API over `node:http` + `node:sqlite`, plus the ingest and probe workers. |
+| `apps/api/src/heartbeat.ts` | Writer liveness, published at `/health` so a frozen index cannot look healthy. |
 | `apps/mcp/` | MCP server exposing the registry to agents. |
 | `apps/buyer/` | Pays a seller over x402, so the payment claim has a transaction hash. |
 | `apps/web/` | Registry, ledger and docs UI. |

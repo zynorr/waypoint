@@ -24,8 +24,16 @@ COPY packages ./packages
 COPY apps ./apps
 COPY scripts ./scripts
 
-# The index lives on a Railway Volume mounted at /data. Nothing else in this image is writable.
+# The index lives on a Railway Volume mounted at /data. Nothing else in this
+# image is writable.
+#
+# No `VOLUME` instruction, deliberately: Railway rejects it at build time
+# ("dockerfile invalid: docker VOLUME ... is not supported, use Railway Volumes")
+# because the platform owns the mount. The directory is created here so the
+# server starts even when the volume is missing — it would then write inside the
+# container, which is lost on redeploy, so attach the volume.
 ENV DATABASE_URL=file:/data/waypoint.db
+RUN mkdir -p /data
 
 # The API binds this inside the container; the host maps it.
 ENV HOST=0.0.0.0

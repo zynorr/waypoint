@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 
 import { migrate } from "../src/db.ts";
+import { beat } from "../src/heartbeat.ts";
 import { handleRequest } from "../src/routes.ts";
 
 function freshDb(): DatabaseSync {
@@ -75,10 +76,35 @@ function insertSettlement(
 }
 
 describe("routing", () => {
-  it("serves health", () => {
-    const res = handleRequest(freshDb(), "GET", "/health");
-    assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { ok: true });
+  it("reports the writers' liveness at /health, not just its own", () => {
+    const db = freshDb();
+
+    // A fresh index: the API is up, but no writer has ever run.
+    const cold = handleRequest(db, "GET", "/health");
+    assert.equal(cold.status, 200);
+    const coldBody = cold.body as {
+      ok: boolean;
+      network: string;
+      index: { settlements: number; rejected: number; sellers: number };
+      workers: Record<string, { running: boolean | null }>;
+      workersRunning: boolean;
+    };
+    assert.equal(coldBody.ok, true);
+    assert.deepEqual(coldBody.index, { settlements: 0, rejected: 0, sellers: 0 });
+    // "never ran" is distinct from "ran a while ago" — and from "healthy".
+    assert.equal(coldBody.workers.supervisor?.running, null);
+    assert.equal(coldBody.workers.probe?.running, null);
+    assert.equal(coldBody.workers.ingest?.running, null);
+    assert.equal(coldBody.workersRunning, false);
+
+    // After the writers beat, the same endpoint says so.
+    beat(db, "supervisor");
+    beat(db, "probe");
+    const warm = handleRequest(db, "GET", "/health").body as typeof coldBody;
+    assert.equal(warm.workers.supervisor?.running, true);
+    assert.equal(warm.workers.probe?.running, true);
+    assert.equal(warm.workers.ingest?.running, null, "ingest has not run yet");
+    assert.equal(warm.workersRunning, true);
   });
 
   it("returns an empty page rather than 404 when the index is empty", () => {

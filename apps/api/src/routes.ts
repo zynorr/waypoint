@@ -10,6 +10,7 @@ import {
   listSellers,
   listSettlements,
 } from "./repo.ts";
+import { readWorkers } from "./heartbeat.ts";
 
 /**
  * HTTP surface. Deliberately a hand-rolled dispatcher over `node:http`: the API
@@ -56,7 +57,37 @@ export function handleRequest(
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
   if (method === "GET" && path === "/health") {
-    return { status: 200, body: { ok: true } };
+    // `ok` means the read path answers. Whether the *writers* are alive is a
+    // separate question, and a more useful one: an API serving a frozen index is
+    // healthy-looking and useless. Reported rather than collapsed into `ok`.
+    const net = parseNetwork(url.searchParams.get("network")) ?? "stellar:testnet";
+    const row = db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM settlements WHERE network = ?) AS settlements,
+                (SELECT COUNT(*) FROM rejected    WHERE network = ?) AS rejected,
+                (SELECT COUNT(*) FROM sellers     WHERE network = ?) AS sellers`,
+      )
+      .get(net, net, net) as
+      | { settlements: number; rejected: number; sellers: number }
+      | undefined;
+
+    // Built explicitly rather than returned from the driver: node:sqlite rows have
+    // a null prototype, which is a trap for anything comparing them by shape.
+    const index = {
+      settlements: row?.settlements ?? 0,
+      rejected: row?.rejected ?? 0,
+      sellers: row?.sellers ?? 0,
+    };
+
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        network: net,
+        index,
+        ...readWorkers(db, Date.now(), { supervisor: 30, probe: 300, ingest: 900 }),
+      },
+    };
   }
 
   if (method !== "GET") {

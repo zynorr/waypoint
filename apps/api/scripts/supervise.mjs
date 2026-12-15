@@ -25,6 +25,9 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 
+import { migrate, openDatabase } from "../src/db.ts";
+import { beat } from "../src/heartbeat.ts";
+
 const apiDir = path.resolve(import.meta.dirname, "..");
 const node = process.execPath;
 
@@ -90,6 +93,29 @@ process.on("SIGINT", () => shutdown(0));
 console.log(`[supervise] api + probe (every ${PROBE_INTERVAL}s) + ingest (every ${INGEST_INTERVAL}s)`);
 console.log(`[supervise] database ${process.env.DATABASE_URL ?? "file:./waypoint.db"}`);
 console.log(`[supervise] listening on ${process.env.HOST ?? "127.0.0.1"}:${process.env.PORT ?? "8787"}`);
+
+/**
+ * Heartbeat, so `/health` can prove the supervisor is alive.
+ *
+ * Deliberately non-fatal: if the database is not writable, the API should still
+ * serve whatever is already in it. A missing beat is itself the signal — it shows
+ * up in `/health` as `running: null` rather than crashing the container.
+ */
+try {
+  const dbFile = (process.env.DATABASE_URL ?? "file:./waypoint.db").replace(/^file:/, "");
+  const db = openDatabase(path.resolve(apiDir, dbFile));
+  migrate(db);
+  beat(db, "supervisor");
+  setInterval(() => {
+    try {
+      beat(db, "supervisor");
+    } catch (error) {
+      console.error(`[supervise] heartbeat failed: ${error.message}`);
+    }
+  }, 30_000).unref();
+} catch (error) {
+  console.error(`[supervise] cannot write a heartbeat: ${error.message}`);
+}
 
 start("api");
 start("probe");

@@ -29,6 +29,7 @@ import {
 import type { Network, ObservedTransaction } from "@waypoint/core";
 
 import { migrate, openDatabase } from "../src/db.ts";
+import { beat } from "../src/heartbeat.ts";
 
 /* ------------------------------------------------------------------ config */
 
@@ -483,6 +484,9 @@ async function main(): Promise<void> {
       `ignored ${ignored}, unreadable ${unreadable}`,
   );
   console.log(`[ingest] index now holds: ${totals.s} settlement(s), ${totals.r} rejection(s)`);
+  // A completed run is a real observation: `/health` reports it so a deployment
+  // can tell "no new settlements yet" from "nobody is ingesting".
+  beat(db, "ingest");
   db.close();
 }
 
