@@ -9,7 +9,8 @@ import { Footer } from "./components/Footer";
 import { MockBanner } from "./components/MockBanner";
 import { Navbar } from "./components/Navbar";
 import { ToastProvider } from "./components/ui/Toast";
-import { isMockModeEnabled } from "./lib/api";
+import { getDataSource, isMockModeEnabled } from "./lib/api";
+import { SNAPSHOT_RECORDED_AT } from "./lib/snapshot-data";
 import { RouterProvider, useRouter } from "./lib/router";
 import { DevStatesPage } from "./pages/DevStatesPage";
 import { DocsPage } from "./pages/DocsPage";
@@ -35,6 +36,12 @@ function AppShell() {
   // Mock mode means every API call is served from lib/mock-data.ts, so the
   // banner must not depend on a page remembering to report it. `mockDataSeen`
   // is kept as a secondary signal for pages that surface mock records late.
+  // A static deployment has no API, so it serves the recorded index. Say which of
+  // the two non-live sources is in play: real-but-frozen, or invented.
+  const bannerMessage =
+    getDataSource() === "mock"
+      ? "Development data — not real settlements"
+      : `Recorded index · ${SNAPSHOT_RECORDED_AT.slice(0, 16).replace("T", " ")} UTC · not live`;
   const showBanner = mockActive || mockDataSeen;
 
   let content: React.ReactNode;
@@ -65,7 +72,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]">
-      <MockBanner visible={showBanner} />
+      <MockBanner visible={showBanner} message={bannerMessage} />
       <Navbar bannerOffset={showBanner} />
       <main id="main-content" className="w-full min-w-0 overflow-x-clip">
         {content}

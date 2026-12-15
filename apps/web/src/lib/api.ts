@@ -4,6 +4,13 @@ import {
   MOCK_SELLERS,
   MOCK_SETTLEMENTS,
 } from "./mock-data";
+import {
+  SNAPSHOT_RECORDED_AT,
+  SNAPSHOT_REJECTED,
+  SNAPSHOT_SELLERS,
+  SNAPSHOT_SETTLEMENTS,
+  SNAPSHOT_STATS,
+} from "./snapshot-data";
 import type {
   DevStateOverride,
   GetStatsParams,
@@ -45,16 +52,50 @@ export function getStateOverride(): DevStateOverride | null {
   return null;
 }
 
-export function isMockModeEnabled(): boolean {
+export type DataSource = "api" | "snapshot" | "mock";
+
+/**
+ * Three data sources, in order of preference.
+ *
+ *  - `api`      a running read API (VITE_API_URL set, or `?mock=0`)
+ *  - `mock`     invented sample records, for exercising UI states (`?mock=1`)
+ *  - `snapshot` the real index, recorded at build time
+ *
+ * A static host cannot run the API, so a deployed build lands on `snapshot` — real
+ * chain data, frozen, and labelled as such in the banner. Mock is opt-in
+ * precisely because it is not real.
+ */
+export function getDataSource(): DataSource {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("mock") === "0") return false;
-    if (params.get("mock") === "1") return true;
+    if (params.get("mock") === "0") return "api";
+    if (params.get("mock") === "1") return "mock";
   }
   const flag = getEnvVar("VITE_USE_MOCK");
-  if (flag === "0") return false;
-  if (flag === "1") return true;
-  return getApiBaseUrl() === "";
+  if (flag === "0") return "api";
+  if (flag === "1") return "mock";
+  return getApiBaseUrl() === "" ? "snapshot" : "api";
+}
+
+/** True whenever data is not coming from a live API. Drives the banner. */
+export function isMockModeEnabled(): boolean {
+  return getDataSource() !== "api";
+}
+
+function localSellers(): Seller[] {
+  return getDataSource() === "mock" ? MOCK_SELLERS : SNAPSHOT_SELLERS;
+}
+
+function localSettlements(): Settlement[] {
+  return getDataSource() === "mock" ? MOCK_SETTLEMENTS : SNAPSHOT_SETTLEMENTS;
+}
+
+function localRejected(): RejectedCandidate[] {
+  return getDataSource() === "mock" ? MOCK_REJECTED : SNAPSHOT_REJECTED;
+}
+
+function localStats(network: Network, win: NetworkStats["window"]): NetworkStats {
+  return getDataSource() === "mock" ? getMockStats(network, win) : SNAPSHOT_STATS;
 }
 
 /**
@@ -62,7 +103,7 @@ export function isMockModeEnabled(): boolean {
  *
  * When set, settlements paid from this address are marked in the ledger. That
  * is not decoration: it lets a reviewer see, in the product itself, that this
- * repo really paid a seller — rather than trusting a sentence in the README.
+ * repo really paid a seller â€” rather than trusting a sentence in the README.
  * Absent configuration simply means no rows are marked.
  */
 export function getOurPayer(): string {
@@ -119,7 +160,7 @@ const STATUS_ORDER: Record<Seller["status"], number> = {
 
 export async function listSellers(params: ListSellersParams = {}): Promise<Paged<Seller>> {
   const state = getStateOverride();
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<Paged<Seller>>("/v1/sellers", {
       q: params.q,
       category: params.category?.join(","),
@@ -135,7 +176,7 @@ export async function listSellers(params: ListSellersParams = {}): Promise<Paged
     state,
     { items: [], cursor: null },
     () => {
-      let items = [...MOCK_SELLERS];
+      let items = [...localSellers()];
       if (params.network) {
         items = items.filter((s) => s.network === params.network);
       }
@@ -173,7 +214,7 @@ export async function listSellers(params: ListSellersParams = {}): Promise<Paged
       }
 
       items.sort((a, b) => {
-        // Always sort unreachable sellers to the end of the registry (§7)
+        // Always sort unreachable sellers to the end of the registry (Â§7)
         const aUnreach = a.status === "unreachable" ? 1 : 0;
         const bUnreach = b.status === "unreachable" ? 1 : 0;
         if (aUnreach !== bUnreach) return aUnreach - bUnreach;
@@ -204,7 +245,7 @@ export async function listSellers(params: ListSellersParams = {}): Promise<Paged
 
 export async function getSeller(id: string): Promise<Seller> {
   const state = getStateOverride();
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<Seller>(`/v1/sellers/${encodeURIComponent(id)}`);
   }
 
@@ -212,7 +253,7 @@ export async function getSeller(id: string): Promise<Seller> {
     state,
     null as unknown as Seller,
     () => {
-      const found = MOCK_SELLERS.find((s) => s.id === id);
+      const found = localSellers().find((s) => s.id === id);
       if (!found) {
         throw new Error(`Seller "${id}" not found`);
       }
@@ -250,7 +291,7 @@ export async function listSettlements(
   params: ListSettlementsParams = {}
 ): Promise<Paged<Settlement>> {
   const state = getStateOverride();
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<Paged<Settlement>>("/v1/settlements", {
       network: params.network,
       sellerId: params.sellerId,
@@ -263,7 +304,7 @@ export async function listSettlements(
     state,
     { items: [], cursor: null },
     () => {
-      let items = [...MOCK_SETTLEMENTS];
+      let items = [...localSettlements()];
       if (params.network) {
         items = items.filter((tx) => tx.network === params.network);
       }
@@ -282,7 +323,7 @@ export async function listRejected(
   params: ListRejectedParams = {}
 ): Promise<Paged<RejectedCandidate>> {
   const state = getStateOverride();
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<Paged<RejectedCandidate>>("/v1/rejected", {
       network: params.network,
       cursor: params.cursor ?? undefined,
@@ -293,7 +334,7 @@ export async function listRejected(
     state,
     { items: [], cursor: null },
     () => {
-      let items = [...MOCK_REJECTED];
+      let items = [...localRejected()];
       if (params.network) {
         items = items.filter((r) => r.network === params.network);
       }
@@ -307,7 +348,7 @@ export async function getStats(params: GetStatsParams = {}): Promise<NetworkStat
   const window = params.window ?? "30d";
   const state = getStateOverride();
 
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<NetworkStats>("/v1/stats", { network, window });
   }
 
@@ -325,19 +366,19 @@ export async function getStats(params: GetStatsParams = {}): Promise<NetworkStat
       asOf: new Date().toISOString(),
       _mock: true,
     },
-    () => getMockStats(network, window)
+    () => localStats(network, window)
   );
 }
 
 export async function listCategories(): Promise<string[]> {
   const state = getStateOverride();
-  if (!isMockModeEnabled()) {
+  if (getDataSource() === "api") {
     return fetchJson<string[]>("/v1/categories");
   }
 
   return applyStateOverride(state, [], () => {
     const categories = new Set<string>();
-    for (const s of MOCK_SELLERS) {
+    for (const s of localSellers()) {
       categories.add(s.category);
     }
     return Array.from(categories).sort();
