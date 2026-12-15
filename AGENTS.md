@@ -78,3 +78,6 @@ test will rot into a lie.
   the 401 branch in `signers.ts`.
 - Prefer explicit over clever. This code will be read by a judge under time
   pressure.
+- Diagrams are Mermaid in fenced blocks, because GitHub renders them. Quote every
+  label (`a["text (x)"]`): an unquoted bracket or parenthesis breaks the diagram
+  silently, and there is no test for that.

@@ -2,7 +2,7 @@
 
 **Agents can pay. They can't shop.**
 
-**→ [Live demo](https://waypoint-78.vercel.app) · [3-minute narrated walkthrough](https://www.loom.com/share/d8aade98c9bc4a94befe345253d2ff0e) · [Source](https://github.com/zynorr/waypoint)**
+**→ [Live demo](https://waypoint-78.vercel.app) · [Live API + worker health](https://waypointapi-production.up.railway.app/health) · [3-minute narrated walkthrough](https://www.loom.com/share/d8aade98c9bc4a94befe345253d2ff0e) · [Source](https://github.com/zynorr/waypoint)**
 
 x402 lets an AI agent pay for an HTTP API per request, settled on Stellar. The
 paying works. The shopping does not: an agent with a funded wallet cannot find out
@@ -130,6 +130,35 @@ This is where the engineering is. A settlement on Stellar is not labelled as one
 It arrives as an ordinary Soroban token transfer inside a fee-bump transaction, and
 it is just as easy to attribute **wrongly** as to miss it.
 
+The protocol flow first, so it is clear how little Waypoint takes part in it:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Agent
+  participant S as Seller
+  participant F as Facilitator
+  participant N as Stellar
+  participant W as Waypoint
+
+  A->>S: GET /resource
+  S-->>A: 402 + PAYMENT-REQUIRED (exact, payTo, amount)
+  A->>A: sign a Soroban auth entry for a SEP-41 transfer
+  A->>S: retry with PAYMENT-SIGNATURE
+  S->>F: /verify, then /settle
+  F->>N: rebuild the transaction, add its fee, submit
+  N-->>F: confirmed
+  F-->>S: settlement response
+  S-->>A: 200 + the data
+  Note over W,N: later, with no cooperation from the seller
+  W->>N: read the signer's transactions
+  W->>W: predicate: signer AND success AND transfer on an allowlisted token
+```
+
+Waypoint is not in the payment path at all. It reads the chain afterwards, which is
+why a seller integrates nothing — no SDK, no webhook, no way to inflate its own
+numbers — and why the ledger can disagree with a seller's own claims.
+
 ### The rule
 
 A transaction counts as an x402 settlement only when all three hold:
@@ -185,21 +214,21 @@ That ratio is the argument in one line: of the transactions a facilitator's
 signers touched, a third were not payments at all, and a fee-account filter would
 have booked every one of them.
 
-### Three things the documentation gets wrong
+### Four traps, and one thing the platform cannot tell you
 
-Attribution survives on details, and the official docs got me three of them wrong
-before I read the chain. All three are recorded in
-[`docs/api-notes.md`](docs/api-notes.md) and pinned by tests:
+Attribution survives on details. These four cost real debugging time; all of them
+are recorded in [`docs/api-notes.md`](docs/api-notes.md) and pinned by tests.
 
 | Trap | Reality |
 |---|---|
 | `stellar:mainnet` | x402's network id for mainnet is **`stellar:pubnet`**. Looking up the wrong key finds no signers and looks like a dead facilitator. |
 | Signers keyed per network | Rail402 publishes 26 signers under a single **`stellar:*`** wildcard. An exact-key lookup rejects a working facilitator. |
 | `asset_balance_changes` looks like the answer | It reports *SAC side effects*, and one operation returned **two** entries in opposite directions. The invoked function and its arguments are the only reliable signal. |
+| `closedAt` | `getEvents` returns **`ledgerClosedAt`**. The wrong field yields `undefined` timestamps rather than an error. |
 
-One more, on reading: `getEvents` returns **`ledgerClosedAt`**, not `closedAt`,
-and Horizon exposes **no Soroban authorization tree**. So Waypoint verifies *what
-was invoked*, never *who signed it* — stated plainly rather than implied.
+And one limit that is not a documentation bug: Horizon exposes **no Soroban
+authorization tree**, so Waypoint verifies *what was invoked*, never *who signed
+it*. Stated plainly rather than implied.
 
 ---
 
@@ -209,34 +238,35 @@ Two workers write one database. One service reads it, and two surfaces consume
 that service. Nothing else is shared, and the attribution rule exists in exactly
 one place.
 
-```
-                          Stellar testnet
-            ┌───────────────────────────────────────┐
-            │   Horizon            Soroban RPC      │
-            └─────┬──────────────────────┬──────────┘
-                  │ transactions         │ contract events
-                  ▼                      ▼
-        ┌───────────────────┐   ┌─────────────────────┐
-        │  ingest worker    │   │  probe worker       │
-        │  attributes and   │   │  HTTP GET, expects  │
-        │  stores to sqlite │   │  402 + usable terms │
-        └─────────┬─────────┘   └──────────┬──────────┘
-                  │                        │
-                  └───────────┬────────────┘
-                              ▼
-                     ┌─────────────────┐
-                     │  waypoint.db    │   node:sqlite
-                     └────────┬────────┘
-                              │ read-only
-                              ▼
-                     ┌─────────────────┐
-                     │   read API      │   node:http, /v1/*
-                     └───┬─────────┬───┘
-                         ▼         ▼
-                 ┌──────────┐  ┌──────────┐
-                 │  web UI  │  │   MCP    │
-                 │  Vite    │  │  stdio   │
-                 └──────────┘  └──────────┘
+```mermaid
+flowchart LR
+  subgraph chain["Stellar testnet"]
+    horizon["Horizon<br/>transaction history"]
+    rpc["Soroban RPC<br/>contract events"]
+    sellers["x402 sellers<br/>HTTP endpoints"]
+  end
+
+  subgraph container["one container: supervise.mjs"]
+    ingest["ingest"]
+    probe["probe"]
+  end
+
+  db[("waypoint.db<br/>node:sqlite")]
+
+  subgraph readpath["read path"]
+    api["API<br/>node:http /v1/*"]
+    web["web UI<br/>static bundle"]
+    mcp["MCP server<br/>stdio"]
+  end
+
+  horizon --> ingest
+  rpc -.->|"events mode"| ingest
+  probe -->|"GET, expects 402"| sellers
+  ingest --> db
+  probe --> db
+  db -->|"read-only"| api
+  api -->|"/v1/*"| web
+  api --> mcp
 ```
 
 | Package | Responsibility | Why it is separate |
@@ -290,7 +320,7 @@ no package manager beyond npm.
 ```bash
 npm install
 npm run dev          # API on :8787, UI on :3000, pointed at each other
-npm run verify       # typecheck all five packages + 92 tests
+npm run verify       # typecheck all five packages + 94 tests
 ```
 
 A fresh clone has an **empty index**, so the UI shows its honest empty states. Fill
@@ -395,13 +425,14 @@ The image runs three processes
 ### Checking that it is actually running
 
 `GET /health` answers the question the uptime check cannot: **are the writers
-alive, or is this a healthy-looking API serving a frozen index?**
+alive, or is this a healthy-looking API serving a frozen index?** (Counts below are
+one measurement; they move with probe and ingest cadence.)
 
 ```json
 {
   "ok": true,
   "network": "stellar:testnet",
-  "index": { "settlements": 7, "rejected": 25, "sellers": 3 },
+  "index": { "settlements": 12, "rejected": 118, "sellers": 3 },
   "workers": {
     "supervisor": { "lastBeatAt": "…", "ageSeconds": 12, "running": true },
     "probe":      { "lastBeatAt": "…", "ageSeconds": 41, "running": true },
@@ -464,14 +495,14 @@ because a developer who set it needs to see them.
 ## Testing
 
 ```
-92 tests    core 39 · api 36 · mcp 7 · web 10
+94 tests    core 39 · api 38 · mcp 7 · web 10
 5 projects  core, api, mcp, web, buyer — all typechecked by `npm run verify`
 ```
 
 | Suite | What it pins down |
 |---|---|
 | `test:core` | The predicate: the recorded false positive, single-signer fallback, argument-shape rejection, `stellar:pubnet` and `stellar:*` signer keys, amount round-trips, and that one payout address collapses to one registry listing. |
-| `test:api` | The six routes, probe parsing (header and body challenges), read-time status decay against aged history, integer volume sums, keyset pagination. |
+| `test:api` | The six routes, `/health`'s worker report, probe parsing (header and body challenges), read-time status decay against aged history, integer volume sums, keyset pagination, and the rejected table's one-row-per-transaction key including the rebuild of a legacy table. |
 | `test:mcp` | Tool output shape, trust evidence, and that an API failure becomes a reported error rather than a crash. |
 | `test:web` | Money formatting, Stellar Expert URLs, that no mock record implies a check the predicate cannot perform, and that data-source resolution falls back to the snapshot instead of throwing. |
 
@@ -515,6 +546,18 @@ Stated here rather than discovered by a reader:
   is the source of truth for the current numbers. The mainnet path exists in the
   code (`--network mainnet`) but has not been run here.
 - **MPP sessions are out of scope.** This indexes x402 only.
+
+---
+
+## Also in this repository
+
+| Path | What it is |
+|---|---|
+| [`docs/api-notes.md`](docs/api-notes.md) | Verified API behaviour: event retention, fields that return something other than what they are named, and the traps that cost real debugging time. |
+| [`docs/demo-ui.md`](docs/demo-ui.md) | The narrated walkthrough scene by scene, plus what the recording deliberately does not claim. |
+| [`docs/demo/`](docs/demo) | Demo script, recorder, and the terminal transcripts the video was cut from. |
+| [`fixtures/`](fixtures) | Recorded chain data. Every file carries `_source` and `_recordedAt` and can be re-fetched. |
+| [`AGENTS.md`](AGENTS.md) | Conventions, including the non-negotiables: no invented data, the false positive stays rejected, signers are never hardcoded. |
 
 ---
 
