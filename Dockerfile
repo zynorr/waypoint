@@ -24,9 +24,8 @@ COPY packages ./packages
 COPY apps ./apps
 COPY scripts ./scripts
 
-# The index lives on the volume. Nothing else in this image is writable.
+# The index lives on a Railway Volume mounted at /data. Nothing else in this image is writable.
 ENV DATABASE_URL=file:/data/waypoint.db
-VOLUME ["/data"]
 
 # The API binds this inside the container; the host maps it.
 ENV HOST=0.0.0.0
