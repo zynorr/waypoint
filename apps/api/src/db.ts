@@ -63,7 +63,10 @@ export function migrate(db: DatabaseSync): void {
       reason           TEXT NOT NULL,
       detail           TEXT NOT NULL,
       ingested_at      TEXT NOT NULL,
-      PRIMARY KEY (network, tx_hash, reason)
+      -- One transaction is one rejection. Including the reason column in this key
+      -- would let the same hash be stored twice if its verdict ever changed,
+      -- inflating the count that /health and the README report.
+      PRIMARY KEY (network, tx_hash)
     );
 
     CREATE INDEX IF NOT EXISTS idx_rejected_observed
@@ -131,6 +134,61 @@ export function migrate(db: DatabaseSync): void {
       name    TEXT NOT NULL PRIMARY KEY,  -- supervisor | probe | ingest
       beat_at TEXT NOT NULL
     );
+  `);
+
+  normaliseRejectedKey(db);
+}
+
+/**
+ * Collapse `rejected` onto one row per transaction.
+ *
+ * The table was originally keyed on `(network, tx_hash, reason)`, so if the
+ * predicate's verdict for a hash ever changed — a new rejection branch, a token
+ * added to the allowlist — the same transaction could be stored twice and the
+ * count would rise without a single new transaction. The count is the thing this
+ * project asks to be trusted, so the key is `(network, tx_hash)`.
+ *
+ * Idempotent: it inspects the live primary key and returns unless `reason` is part
+ * of it, so it runs once and then never again.
+ */
+function normaliseRejectedKey(db: DatabaseSync): void {
+  const columns = db.prepare("PRAGMA table_info(rejected)").all() as unknown as Array<{
+    name: string;
+    pk: number;
+  }>;
+
+  const key = columns
+    .filter((column) => column.pk > 0)
+    .sort((a, b) => a.pk - b.pk)
+    .map((column) => column.name);
+
+  if (key.length === 0 || !key.includes("reason")) return;
+
+  // Keep the most recent observation of each hash: if a verdict changed, the later
+  // one is the one that describes the current predicate.
+  db.exec(`
+    BEGIN;
+    CREATE TABLE rejected_v2 (
+      network          TEXT NOT NULL,
+      tx_hash          TEXT NOT NULL,
+      observed_at      TEXT NOT NULL,
+      facilitator_name TEXT NOT NULL,
+      fee_account      TEXT NOT NULL,
+      reason           TEXT NOT NULL,
+      detail           TEXT NOT NULL,
+      ingested_at      TEXT NOT NULL,
+      PRIMARY KEY (network, tx_hash)
+    );
+    INSERT OR IGNORE INTO rejected_v2
+      (network, tx_hash, observed_at, facilitator_name, fee_account, reason, detail, ingested_at)
+      SELECT network, tx_hash, observed_at, facilitator_name, fee_account, reason, detail, ingested_at
+        FROM rejected
+       ORDER BY ingested_at DESC, observed_at DESC;
+    DROP TABLE rejected;
+    ALTER TABLE rejected_v2 RENAME TO rejected;
+    CREATE INDEX IF NOT EXISTS idx_rejected_observed
+      ON rejected (network, observed_at DESC, tx_hash DESC);
+    COMMIT;
   `);
 }
 

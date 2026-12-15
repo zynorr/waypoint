@@ -48,13 +48,17 @@ are committed.
 
 - **The counts are from the recording session.** It shows three seller cards and
   four settlements, with our payment as the third distinct payer. Later runs found
-  more chain activity (seven settlements, four payers) and a different registry:
-  one catalog duplicate collapsed into its payout address, while a Render endpoint
-  that had timed out woke up and verified. The current index is three sellers and
-  seven settlements. Those numbers were each real when observed; a probe-based
-  registry moves, and the video is not re-cut to follow it.
-- The deployment serves an **index snapshot**, not a live API. The footer says
-  when it was recorded.
+  more chain activity and a different registry: a catalog duplicate collapsed into
+  its payout address, a Render endpoint that had timed out woke up and verified,
+  and once the deployment had a facilitator key it sampled more signers. On
+  2026-12-15 the live index held **3 sellers, 12 settlements and 118 rejections**
+  — 41 of those rejections being the same `current_seed` heartbeat. Those numbers
+  move with probe and ingest cadence; `GET /health` is the source of truth, and the
+  video is not re-cut to follow a moving index.
+- **The deployment serves a live API**, with the recorded snapshot as its fallback.
+  The footer names which one the page is reading — "Live index — served by the
+  Waypoint API" or "Index snapshot recorded …". If the API is unreachable the page
+  degrades to the snapshot rather than showing errors.
 - Scene 8's 25 rejections are real, but 20 of them are the same 10-minute
   heartbeat repeated. That is stated in the narration rather than smoothed over.
 - Settlements attributed to a seller require that seller to be in the registry.

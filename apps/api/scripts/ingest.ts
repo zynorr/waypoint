@@ -367,10 +367,21 @@ async function main(): Promise<void> {
      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   );
   const insertRejected = db.prepare(
-    `INSERT OR IGNORE INTO rejected (
+    // Upsert, not INSERT OR IGNORE: the row should explain why the *current*
+    // predicate rejects this transaction. If the verdict changes — a new branch, a
+    // token added to or removed from the allowlist — the stored reason must follow
+    // it, otherwise the audit trail describes a filter that no longer exists.
+    `INSERT INTO rejected (
        network, tx_hash, observed_at, facilitator_name, fee_account,
        reason, detail, ingested_at
-     ) VALUES (?,?,?,?,?,?,?,?)`,
+     ) VALUES (?,?,?,?,?,?,?,?)
+     ON CONFLICT(network, tx_hash) DO UPDATE SET
+       observed_at=excluded.observed_at,
+       facilitator_name=excluded.facilitator_name,
+       fee_account=excluded.fee_account,
+       reason=excluded.reason,
+       detail=excluded.detail,
+       ingested_at=excluded.ingested_at`,
   );
 
   let settlements = 0;

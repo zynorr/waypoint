@@ -170,9 +170,20 @@ filter records a payment that never happened.
 
 That transaction is committed as a fixture and asserted in the suite. Every
 rejection the predicate makes is also **stored and shown in the UI** — the filter
-is meant to be auditable, not trusted. Today the ledger holds 25 rejected
-candidates next to 7 settlements: 20 `inner_op_not_transfer`, 4
-`no_invoke_contract`, 1 `not_sep41_contract`.
+is meant to be auditable, not trusted.
+
+The committed snapshot holds 25 rejections (20 `inner_op_not_transfer`, 4
+`no_invoke_contract`, 1 `not_sep41_contract`) next to 7 settlements. The live
+index is larger and moves with how many signers an ingest samples, so it is not
+quoted here beyond one dated measurement — on **2026-12-15** it held **118**
+rejections (69 `inner_op_not_transfer`, 27 `not_sep41_contract`, 22
+`no_invoke_contract`), **41 of which were the same `current_seed` heartbeat**.
+`GET /health` reports the current counts rather than this file claiming a number
+that drifts.
+
+That ratio is the argument in one line: of the transactions a facilitator's
+signers touched, a third were not payments at all, and a fee-account filter would
+have booked every one of them.
 
 ### Three things the documentation gets wrong
 
@@ -497,9 +508,12 @@ Stated here rather than discovered by a reader:
   with `sellerId: null` and rendered `unattributed` — a real and common outcome,
   not an error.
 - **Testnet only, so far.** The committed snapshot holds 7 settlements and 25
-  rejections; the rejections mostly come from the facilitator that needs a token,
-  so a key-less run finds fewer. The mainnet path exists in the code
-  (`--network mainnet`) but has not been run here.
+  rejections. The live index is larger and moves: a run with the facilitator key
+  samples more signers and finds more of everything — on 2026-12-15 it held 12
+  settlements and 118 rejections, 41 of them the `current_seed` heartbeat. Without
+  the key only the public facilitator is read, so both counts are smaller. `/health`
+  is the source of truth for the current numbers. The mainnet path exists in the
+  code (`--network mainnet`) but has not been run here.
 - **MPP sessions are out of scope.** This indexes x402 only.
 
 ---
