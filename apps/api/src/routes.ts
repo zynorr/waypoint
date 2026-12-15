@@ -65,7 +65,13 @@ export function handleRequest(
       .prepare(
         `SELECT (SELECT COUNT(*) FROM settlements WHERE network = ?) AS settlements,
                 (SELECT COUNT(*) FROM rejected    WHERE network = ?) AS rejected,
-                (SELECT COUNT(*) FROM sellers     WHERE network = ?) AS sellers`,
+                -- The same rule the registry uses: a seller is listed only after a
+                -- successful probe, and one payout address is one seller. Counting
+                -- seller rows here would report every candidate that was probed,
+                -- including the ones that never answered 402.
+                (SELECT COUNT(DISTINCT pay_to) FROM sellers
+                  WHERE network = ?
+                    AND id IN (SELECT seller_id FROM probe_results WHERE ok = 1)) AS sellers`,
       )
       .get(net, net, net) as
       | { settlements: number; rejected: number; sellers: number }

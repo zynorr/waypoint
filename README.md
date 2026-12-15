@@ -408,7 +408,13 @@ the probe to both be fresh.
 `supervise.mjs`.** That is what a start-command override looks like: Railway (and
 any platform with a "start command" field) will run *that* instead of the image's
 `CMD`, so only the HTTP server starts. Leave the start command empty, or set it to
-`npm start`, which runs the supervisor.
+`npm start`.
+
+`npm start` is the supervisor in **both** `package.json` files, so it means "the
+whole service" whether the service root is the repository root or `apps/api`. That
+matters: `apps/api`'s start script used to run `src/server.ts` alone, which is how
+a deployment ended up serving a healthy API over a frozen index. Server-only is
+still available as `npm run serve`.
 
 ### A public domain is required
 

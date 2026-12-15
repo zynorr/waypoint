@@ -6,7 +6,8 @@
   "description": "Read API over the Waypoint settlement index. Zero runtime dependencies.",
   "scripts": {
     "dev": "node --watch src/server.ts",
-    "start": "node src/server.ts",
+    "start": "node scripts/supervise.mjs",
+    "serve": "node src/server.ts",
     "ingest": "node scripts/ingest.ts",
     "probe": "node scripts/probe.ts",
     "seed:bazaar": "node scripts/seed-from-bazaar.ts",

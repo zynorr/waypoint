@@ -33,7 +33,11 @@ watchPatterns = [
 # When that happened here, only the HTTP server started and the index froze — the
 # API looked healthy while nothing was writing to it. Config in code takes
 # precedence over the dashboard, so this wins either way.
-startCommand = "node apps/api/scripts/supervise.mjs"
+#
+# `npm start` rather than a path: both package.json files define it as the
+# supervisor, so this works whether Railway's root directory is the repository
+# root or apps/api. A path would only be correct for one of them.
+startCommand = "npm start"
 # The API serves /health, so a bad deploy is caught before traffic moves.
 healthcheckPath = "/health"
 healthcheckTimeout = 300
