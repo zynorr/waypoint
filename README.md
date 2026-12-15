@@ -2,6 +2,8 @@
 
 **Agents can pay. They can't shop.**
 
+**→ [Live demo](https://waypoint-78.vercel.app) · [3-minute narrated walkthrough](https://www.loom.com/share/d8aade98c9bc4a94befe345253d2ff0e) · [Source](https://github.com/zynorr/waypoint)**
+
 x402 lets an AI agent pay for an HTTP API per request, settled on Stellar. The
 paying works. The shopping does not: an agent with a funded wallet cannot find out
 which APIs accept payment, what they cost, whether a seller is real, or whether
@@ -33,11 +35,13 @@ can wait.
 3. **`npm run dev`** — the whole stack on two ports. No build step, no database
    to provision.
 
-A 3-minute narrated walkthrough of the live deployment is in
-[`docs/demo/waypoint-demo.mp4`](docs/demo/waypoint-demo.mp4), scene by scene in
+The **[3-minute narrated walkthrough](https://www.loom.com/share/d8aade98c9bc4a94befe345253d2ff0e)**
+covers the same ground on video, scene by scene in
 [`docs/demo-ui.md`](docs/demo-ui.md). It includes three real terminal scenes —
 the live 402 challenge, the predicate rejecting the false positive, and the
 buyer's own payment — alongside the registry, the ledger, and the rejected tab.
+The transcripts those scenes were rendered from are committed in
+[`docs/demo/`](docs/demo), so every line can be checked against the code.
 
 ---
 

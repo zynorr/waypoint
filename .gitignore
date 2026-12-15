@@ -58,17 +58,18 @@ apps/api/ingest.err
 .ux-evidence/
 apps/mcp/install.out
 
-# buyer payer secret — never commit
+# buyer payer secret ï¿½ never commit
 apps/buyer/.payer.key
 apps/api/probe.out
 apps/api/probe.err
 
-# local scratch — never part of the product
+# local scratch ï¿½ never part of the product
 _research/
 
 # vercel cli local state
 .vercel/
 
-# demo capture intermediates (the encoded video is committed)
+# demo capture intermediates (the encoded video is hosted, not committed)
 docs/demo/frames/
 docs/demo/*.mjpeg
+docs/demo/*.mp4

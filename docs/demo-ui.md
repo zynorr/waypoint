@@ -1,12 +1,13 @@
 # Demo
 
-**`waypoint-demo.mp4`** â€” 3:17, narrated, H.264 + AAC, 1440Ã—810, 15.7 MB.
+**▶ [Building a Verified Market for Stellar 402](https://www.loom.com/share/d8aade98c9bc4a94befe345253d2ff0e)** — 3 minutes, narrated.
+
 Recorded against the live deployment at `https://waypoint-78.vercel.app`.
 
 Three scenes are **real terminal output**, not prose about it: the live 402
 challenge, the attribution predicate running against the recorded false
-positive, and the buyer's actual payment. The transcripts they were rendered
-from are committed beside this file, so every line can be checked.
+positive, and the buyer's actual payment. The transcripts those scenes were
+rendered from are committed beside this file, so every line can be checked.
 
 ## Scenes
 
@@ -17,18 +18,19 @@ from are committed beside this file, so every line can be checked.
 | 3 | The registry | `/registry` | 3 sellers, each listed only after a probe answered 402 |
 | 4 | Attribution | `term-predicate.txt` | The fee account **matches** a published signer, and the transaction is still rejected: `inner_op_not_transfer`, `current_seed` |
 | 5 | The proof | `/registry/rail402-weather` | The challenge **as returned**, not our summary of it |
-| 6 | The buyer | `term-pay.txt` | Our own payment: `fee635872ee0â€¦`, HTTP 200, `{"temperature":21}` |
+| 6 | The buyer | `term-pay.txt` | Our own payment: `fee635872ee0…`, HTTP 200, `{"temperature":21}` |
 | 7 | The ledger | `/settlements` | 4 attributed settlements, one marked `OURS` |
-| 8 | What it refuses to count | `/settlements` â†’ Rejected | 25 rejections with reasons, 20 of them the same heartbeat |
+| 8 | What it refuses to count | `/settlements` → Rejected | 25 rejections with reasons, 20 of them the same heartbeat |
 | 9 | Verification | `term-tests.txt` | 85 tests, 5 typechecks, CI that fails on fabricated fixtures |
 
 ## Narration
 
 The script is `narration.mjs`. Each scene is held for exactly the length of its
-own synthesized line, so audio and video cannot drift â€” the durations are
+own synthesized line, so audio and video cannot drift — the durations are
 measured from the WAV data chunk, not estimated.
 
-Regenerate with:
+The recorder is committed so the video can be re-recorded against a new
+deployment:
 
 ```bash
 node docs/demo/record.mjs      # narration + frames  (~7 min)
@@ -38,6 +40,9 @@ node docs/demo/assemble.mjs    # mux to mp4
 `record.mjs` needs Windows SAPI (for `Microsoft David Desktop`), Chrome, and an
 ffmpeg with an H.264 or MPEG-4 encoder. `assemble.mjs` only needs ffmpeg, so a
 muxing failure never costs another capture pass.
+
+The encoded video is hosted rather than committed; the transcripts and recorder
+are committed.
 
 ## What the recording deliberately does not claim
 

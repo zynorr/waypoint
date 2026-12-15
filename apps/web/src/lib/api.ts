@@ -103,7 +103,7 @@ function localStats(network: Network, win: NetworkStats["window"]): NetworkStats
  *
  * When set, settlements paid from this address are marked in the ledger. That
  * is not decoration: it lets a reviewer see, in the product itself, that this
- * repo really paid a seller â€” rather than trusting a sentence in the README.
+ * repo really paid a seller — rather than trusting a sentence in the README.
  * Absent configuration simply means no rows are marked.
  */
 const DEFAULT_OUR_PAYER = "GAH5F3I565PTXBAZXMBNUWXWAGGPLXPPL3NPI2XP3FN25P6AUF3D462S";
@@ -221,7 +221,7 @@ export async function listSellers(params: ListSellersParams = {}): Promise<Paged
       }
 
       items.sort((a, b) => {
-        // Always sort unreachable sellers to the end of the registry (Â§7)
+        // Always sort unreachable sellers to the end of the registry (§7)
         const aUnreach = a.status === "unreachable" ? 1 : 0;
         const bUnreach = b.status === "unreachable" ? 1 : 0;
         if (aUnreach !== bUnreach) return aUnreach - bUnreach;
