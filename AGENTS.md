@@ -6,14 +6,16 @@ Instructions for AI agents and humans working in this repository.
 
 ```bash
 npm install
-npm run typecheck     # tsc -p packages/core/tsconfig.json
-npm test              # node --test "packages/core/test/*.test.ts"
-npm run verify        # both, in order
+npm run dev           # API on :8787 and the UI on :3000, pointed at each other
+npm run verify        # typecheck all five projects + the test suite
+npm test              # tests only
 ```
 
+`npm run verify` is the gate CI runs. There is no separate lint step.
+
 Node **≥ 22.18** is required: the source is run directly via native TypeScript
-type-stripping, so there is **no build step**. Do not add a bundler to
-`packages/core`.
+type-stripping, and `node:sqlite` is unflagged from 22.13. There is **no build
+step** except the web bundle. Do not add a bundler to `packages/core`.
 
 Package manager is **npm workspaces**. Do not introduce pnpm, yarn, turbo, or a
 task runner without asking — the constraint is that a judge can clone this and
@@ -25,6 +27,7 @@ run it with what is already on their machine.
 |---|---|
 | `packages/core/src/attribution.ts` | The attribution predicate. The only place that decides whether a transaction is a payment. |
 | `packages/core/src/signers.ts` | Facilitator signer discovery from `/supported`. |
+| `packages/core/src/registry.ts` | Registry identity: one payout address is one seller. |
 | `packages/core/src/types.ts` | Wire types shared with the UI and the MCP server. |
 | `apps/api/` | Read API over `node:http` + `node:sqlite`, plus the ingest and probe workers. |
 | `apps/mcp/` | MCP server exposing the registry to agents. |
@@ -32,7 +35,9 @@ run it with what is already on their machine.
 | `apps/web/` | Registry, ledger and docs UI. |
 | `fixtures/` | Recorded chain data. Each file carries `_source` and `_recordedAt`. |
 | `docs/api-notes.md` | Verified API behaviour and the traps that cost real debugging time. |
+| `docs/demo-ui.md` | The narrated walkthrough, scene by scene. |
 | `README.md` | The public-facing explanation. |
+
 
 ## Non-negotiables
 

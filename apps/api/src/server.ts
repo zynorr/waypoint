@@ -18,6 +18,21 @@ function env(key: string, fallback: string): string {
   return value === undefined || value === "" ? fallback : value;
 }
 
+// Read `.env` from the repository root and the app directory, in that order.
+// `process.loadEnvFile` does not overwrite variables already present, so
+// `PORT=9000 npm start` still beats the file — which is what people expect.
+// A missing file is not an error: the defaults below are the whole configuration.
+for (const file of [
+  path.resolve(import.meta.dirname, "../../../.env"),
+  path.resolve(process.cwd(), ".env"),
+]) {
+  try {
+    process.loadEnvFile(file);
+  } catch {
+    // no .env at this location; nothing to load
+  }
+}
+
 const PORT = Number(env("PORT", "8787"));
 const HOST = env("HOST", "127.0.0.1");
 const DATABASE_URL = env("DATABASE_URL", "file:./waypoint.db");

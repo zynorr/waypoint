@@ -73,3 +73,7 @@ _research/
 docs/demo/frames/
 docs/demo/*.mjpeg
 docs/demo/*.mp4
+
+# local run output (npm run dev / ingest / probe redirects)
+*.out
+*.err

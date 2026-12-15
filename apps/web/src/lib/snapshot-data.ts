@@ -3,92 +3,14 @@
  *
  * Produced by `node scripts/export-snapshot.mjs` from apps/api/waypoint.db.
  * A static host cannot run the read API, so the deployed UI is given real chain
- * data frozen at 2026-12-15T11:34:46.480Z, and labels it as a snapshot in the UI.
+ * data frozen at 2026-12-15T16:05:24.357Z, and labels it as a snapshot in the UI.
  */
 
 import type { NetworkStats, RejectedCandidate, Seller, Settlement } from "./types";
 
-export const SNAPSHOT_RECORDED_AT = "2026-12-15T11:34:46.480Z";
+export const SNAPSHOT_RECORDED_AT = "2026-12-15T16:05:24.357Z";
 
 export const SNAPSHOT_SELLERS: Seller[] = [
-  {
-    "id": "demo-rail402-dev-weather",
-    "name": "Rail402 Demo Weather",
-    "description": "Current weather for a city",
-    "endpoint": "https://demo.rail402.dev/weather",
-    "category": "weather",
-    "network": "stellar:testnet",
-    "price": {
-      "amount": "0.001",
-      "asset": {
-        "code": "USDC",
-        "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-        "decimals": 7
-      }
-    },
-    "payTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
-    "scheme": "exact",
-    "x402Version": 2,
-    "status": "verified",
-    "latestProbe": {
-      "probedAt": "2026-12-15T11:34:08.422Z",
-      "httpStatus": 402,
-      "latencyMs": 301,
-      "challengeValid": true,
-      "challengeSource": "header",
-      "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://demo.rail402.dev/weather\",\"description\":\"Current weather for a city\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"10000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP\",\"maxTimeoutSeconds\":300,\"extra\":{\"areFeesSponsored\":true}}],\"extensions\":{\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"queryParams\":{\"city\":\"Istanbul\"},\"method\":\"GET\"},\"output\":{\"type\":\"json\",\"example\":{\"city\":\"Istanbul\",\"temperature\":21,\"conditions\":\"sunny\"}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"GET\"]},\"queryParams\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"maxLength\":80,\"description\":\"City name\"}},\"required\":[\"city\"],\"additionalProperties\":false}},\"required\":[\"type\",\"method\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}}}}",
-      "challenge": {
-        "x402Version": 2,
-        "scheme": "exact",
-        "network": "stellar:testnet",
-        "payTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
-        "price": {
-          "amount": "0.001",
-          "asset": {
-            "code": "USDC",
-            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-            "decimals": 7
-          }
-        }
-      }
-    },
-    "uptime": {
-      "window": "7d",
-      "probes": 2,
-      "ok": 2,
-      "ratio": 1
-    },
-    "priceHistory": [
-      {
-        "observedAt": "2026-12-12T21:23:34.087Z",
-        "price": {
-          "amount": "0.001",
-          "asset": {
-            "code": "USDC",
-            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-            "decimals": 7
-          }
-        }
-      },
-      {
-        "observedAt": "2026-12-15T11:34:08.422Z",
-        "price": {
-          "amount": "0.001",
-          "asset": {
-            "code": "USDC",
-            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-            "decimals": 7
-          }
-        }
-      }
-    ],
-    "settlements": {
-      "txCount": 0,
-      "volumeByAsset": [],
-      "uniquePayers": 0,
-      "lastSettlementAt": null
-    }
-  },
   {
     "id": "rail402-weather",
     "name": "Rail402 Weather",
@@ -109,9 +31,9 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     "x402Version": 2,
     "status": "verified",
     "latestProbe": {
-      "probedAt": "2026-12-15T11:34:11.773Z",
+      "probedAt": "2026-12-15T15:44:44.602Z",
       "httpStatus": 402,
-      "latencyMs": 318,
+      "latencyMs": 321,
       "challengeValid": true,
       "challengeSource": "header",
       "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://demo.rail402.dev/weather?city=Istanbul\",\"description\":\"Current weather for a city\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"10000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP\",\"maxTimeoutSeconds\":300,\"extra\":{\"areFeesSponsored\":true}}],\"extensions\":{\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"queryParams\":{\"city\":\"Istanbul\"},\"method\":\"GET\"},\"output\":{\"type\":\"json\",\"example\":{\"city\":\"Istanbul\",\"temperature\":21,\"conditions\":\"sunny\"}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"GET\"]},\"queryParams\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"maxLength\":80,\"description\":\"City name\"}},\"required\":[\"city\"],\"additionalProperties\":false}},\"required\":[\"type\",\"method\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}}}}",
@@ -132,8 +54,8 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     },
     "uptime": {
       "window": "7d",
-      "probes": 4,
-      "ok": 4,
+      "probes": 5,
+      "ok": 5,
       "ratio": 1
     },
     "priceHistory": [
@@ -202,10 +124,21 @@ export const SNAPSHOT_SELLERS: Seller[] = [
             "decimals": 7
           }
         }
+      },
+      {
+        "observedAt": "2026-12-15T15:44:44.602Z",
+        "price": {
+          "amount": "0.001",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
       }
     ],
     "settlements": {
-      "txCount": 3,
+      "txCount": 6,
       "volumeByAsset": [
         {
           "asset": {
@@ -213,11 +146,11 @@ export const SNAPSHOT_SELLERS: Seller[] = [
             "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
             "decimals": 7
           },
-          "amount": "0.003"
+          "amount": "0.006"
         }
       ],
-      "uniquePayers": 3,
-      "lastSettlementAt": "2026-12-12T21:40:52Z"
+      "uniquePayers": 4,
+      "lastSettlementAt": "2026-12-14T05:07:37Z"
     },
     "docsUrl": "https://testnet.rail402.dev/discovery/resources"
   },
@@ -241,9 +174,9 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     "x402Version": 2,
     "status": "verified",
     "latestProbe": {
-      "probedAt": "2026-12-15T11:34:12.096Z",
+      "probedAt": "2026-12-15T15:44:44.933Z",
       "httpStatus": 402,
-      "latencyMs": 2123,
+      "latencyMs": 2457,
       "challengeValid": true,
       "challengeSource": "header",
       "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://paid-price-api.vercel.app/price/xlm\",\"description\":\"Current XLM price from Reflector Pulse (USDC-settled)\",\"mimeType\":\"\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"10000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBGDV5QFZFZV5N32S4QWWYFBQFYZXEW2ZOTFXD77EHJULVIK24D5YSDA\",\"maxTimeoutSeconds\":300,\"extra\":{\"areFeesSponsored\":true}}]}",
@@ -264,8 +197,8 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     },
     "uptime": {
       "window": "7d",
-      "probes": 4,
-      "ok": 4,
+      "probes": 5,
+      "ok": 5,
       "ratio": 1
     },
     "priceHistory": [
@@ -334,6 +267,17 @@ export const SNAPSHOT_SELLERS: Seller[] = [
             "decimals": 7
           }
         }
+      },
+      {
+        "observedAt": "2026-12-15T15:44:44.933Z",
+        "price": {
+          "amount": "0.001",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
       }
     ],
     "settlements": {
@@ -347,6 +291,87 @@ export const SNAPSHOT_SELLERS: Seller[] = [
 ];
 
 export const SNAPSHOT_SETTLEMENTS: Settlement[] = [
+  {
+    "txHash": "7c62d1d1d71495022593aba78a155c7ee9215fe994a8b9f7d0834a9e1e4c1d23",
+    "network": "stellar:testnet",
+    "ledger": 6240241,
+    "closedAt": "2026-12-14T05:07:37Z",
+    "facilitator": {
+      "name": "Rail402",
+      "feeAccount": "GDSB5RG7NZVRJMS7KWTPUWTXNVX7W4X5HMALNGASBCPWAUKHN3IESI24"
+    },
+    "channelSource": "GAR5CLAJQT3FQ2MOVUY45N2GL2I2SFIOLQSFBF3Y5XW7OIFNDYUT4JIA",
+    "amount": "0.001",
+    "asset": {
+      "code": "USDC",
+      "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "decimals": 7
+    },
+    "from": "GCOXKC7T6P6DFHKVNPM2U7BUDWENUXE27USPKJEN3RMIH4BGPGLD6D47",
+    "to": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
+    "sellerId": "rail402-weather",
+    "confidence": "confirmed",
+    "evidence": {
+      "feeBump": true,
+      "innerFunction": "transfer",
+      "contractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "signerMatched": true
+    }
+  },
+  {
+    "txHash": "9934eeffc693cce18d21a12809b33f7240df9261f8ef1de21a212f269a9be757",
+    "network": "stellar:testnet",
+    "ledger": 6240237,
+    "closedAt": "2026-12-14T05:07:17Z",
+    "facilitator": {
+      "name": "Rail402",
+      "feeAccount": "GDSB5RG7NZVRJMS7KWTPUWTXNVX7W4X5HMALNGASBCPWAUKHN3IESI24"
+    },
+    "channelSource": "GBPVDJYRKMY3MNKK2DLY5H6RQTFRLTUH5AEOVTECRXV7NJRSDE67KDUP",
+    "amount": "0.001",
+    "asset": {
+      "code": "USDC",
+      "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "decimals": 7
+    },
+    "from": "GCOXKC7T6P6DFHKVNPM2U7BUDWENUXE27USPKJEN3RMIH4BGPGLD6D47",
+    "to": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
+    "sellerId": "rail402-weather",
+    "confidence": "confirmed",
+    "evidence": {
+      "feeBump": true,
+      "innerFunction": "transfer",
+      "contractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "signerMatched": true
+    }
+  },
+  {
+    "txHash": "d4197d52fb6f90c036228f53c10b1dfe62ab06a6f63d4c79c3e319a09bd9b5e4",
+    "network": "stellar:testnet",
+    "ledger": 6240232,
+    "closedAt": "2026-12-14T05:06:52Z",
+    "facilitator": {
+      "name": "Rail402",
+      "feeAccount": "GDSB5RG7NZVRJMS7KWTPUWTXNVX7W4X5HMALNGASBCPWAUKHN3IESI24"
+    },
+    "channelSource": "GDMDHIBZMRK23MBRYKXMGSOCSKR2FS4Y5HUVAVXLEYZ6LYMMNFRIL3BQ",
+    "amount": "0.001",
+    "asset": {
+      "code": "USDC",
+      "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "decimals": 7
+    },
+    "from": "GCOXKC7T6P6DFHKVNPM2U7BUDWENUXE27USPKJEN3RMIH4BGPGLD6D47",
+    "to": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
+    "sellerId": "rail402-weather",
+    "confidence": "confirmed",
+    "evidence": {
+      "feeBump": true,
+      "innerFunction": "transfer",
+      "contractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "signerMatched": true
+    }
+  },
   {
     "txHash": "fee635872ee0f1558e7ed84dc0d4641fa16a586d79bc4dd7679651322a3db2c2",
     "network": "stellar:testnet",
@@ -688,7 +713,7 @@ export const SNAPSHOT_REJECTED: RejectedCandidate[] = [
 export const SNAPSHOT_STATS: NetworkStats = {
   "network": "stellar:testnet",
   "window": "30d",
-  "settlements": 4,
+  "settlements": 7,
   "volumeByAsset": [
     {
       "asset": {
@@ -696,14 +721,14 @@ export const SNAPSHOT_STATS: NetworkStats = {
         "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
         "decimals": 7
       },
-      "amount": "0.013"
+      "amount": "0.016"
     }
   ],
   "uniqueSellers": 1,
-  "uniquePayers": 3,
+  "uniquePayers": 4,
   "facilitators": [
     "Rail402"
   ],
   "rejected": 25,
-  "asOf": "2026-12-15T11:34:46.479Z"
+  "asOf": "2026-12-15T16:05:24.353Z"
 };

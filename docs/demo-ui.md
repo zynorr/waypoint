@@ -46,6 +46,13 @@ are committed.
 
 ## What the recording deliberately does not claim
 
+- **The counts are from the recording session.** It shows three seller cards and
+  four settlements, with our payment as the third distinct payer. Since then a
+  later ingest run found more chain activity (seven settlements, four payers) and
+  the registry now collapses entries that share a payout address — the catalog had
+  listed the same Rail402 endpoint twice. The current index is two sellers and
+  seven settlements. Both numbers were real when observed; the video is not
+  re-cut to match a moving index.
 - The deployment serves an **index snapshot**, not a live API. The footer says
   when it was recorded.
 - Scene 8's 25 rejections are real, but 20 of them are the same 10-minute

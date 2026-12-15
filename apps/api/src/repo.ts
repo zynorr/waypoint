@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { toDecimalString } from "@waypoint/core";
+import { collapseByPayout, toDecimalString } from "@waypoint/core";
 import { deriveStatus } from "./status.ts";
 import type {
   Asset,
@@ -486,6 +486,17 @@ export function listSellers(db: DatabaseSync, query: SellerQuery): Paged<Seller>
   let items = rows
     .filter((row) => statuses.get(row.id)?.everOk === true)
     .map((row) => toSeller(row, aggregates.get(row.id), statuses.get(row.id)?.status));
+
+  // One payout address is one seller. A catalog that listed the same endpoint
+  // twice (bare and with an example query string) produced two cards for one
+  // seller and inflated the count, so duplicates collapse here — keeping the
+  // listing that has actually attracted settlements. See collapseByPayout.
+  items = collapseByPayout(
+    items,
+    (seller) => seller.payTo,
+    (seller) => seller.settlements.txCount,
+  );
+
 
   switch (query.sort) {
     case "price_asc":

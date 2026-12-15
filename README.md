@@ -93,9 +93,8 @@ result     HTTP 200 → {"city":"Istanbul","temperature":21,"conditions":"sunny"
 ```
 
 That closes the loop: **probe → verify → pay → attribute**, with the payer in the
-ledger being us. It is also the third of three distinct payers that seller has
-served (`GA4QAMFR…`, `GDEBGLEH…` came before us), so this is not a self-dealing
-artefact.
+ledger being us. It is also one of four distinct payers that seller has served
+(`GA4QAMFR…`, `GDEBGLEH…`, `GCOXKC7T…`), so this is not a self-dealing artefact.
 
 **A transaction that is not a payment, and the repo says so.** Testnet
 `f99a5c122a59608e9221b5f066549e3c1e37bc07f707f684efbec74f0eec1303` is fee-bumped by
@@ -164,7 +163,7 @@ filter records a payment that never happened.
 That transaction is committed as a fixture and asserted in the suite. Every
 rejection the predicate makes is also **stored and shown in the UI** — the filter
 is meant to be auditable, not trusted. Today the ledger holds 25 rejected
-candidates next to 4 settlements: 20 `inner_op_not_transfer`, 4
+candidates next to 7 settlements: 20 `inner_op_not_transfer`, 4
 `no_invoke_contract`, 1 `not_sep41_contract`.
 
 ### Three things the documentation gets wrong
@@ -249,9 +248,11 @@ attempt, and the last known price survives a blip. A temporary failure does not
 delist a working seller or wipe its terms.
 
 **Unlisted candidates stay visible to the probe and invisible to the registry.**
-Nine candidates exist; three are listed. The other six are recorded with the reason
-they failed, because "why isn't this listed" is a real question and deleting the
-answer would be a form of lying.
+Nine candidates exist; two payout addresses are listed. The rest are recorded with
+the reason they failed, because "why isn't this listed" is a real question and
+deleting the answer would be a form of lying. A tenth state matters too: two
+catalog entries resolved to the same payout address, so they collapse into one
+listing — otherwise one seller would occupy two cards and inflate the count.
 
 **One predicate, tested against reality.** `attributeTransaction` is a pure
 function over an observed transaction. Its fixtures are real chain data, including
@@ -269,7 +270,7 @@ no package manager beyond npm.
 ```bash
 npm install
 npm run dev          # API on :8787, UI on :3000, pointed at each other
-npm run verify       # typecheck all five packages + 85 tests
+npm run verify       # typecheck all five packages + 90 tests
 ```
 
 A fresh clone has an **empty index**, so the UI shows its honest empty states. Fill
@@ -345,13 +346,13 @@ per-request function provides none of that. Run it somewhere with a disk and poi
 ## Testing
 
 ```
-85 tests    core 34 · api 36 · mcp 7 · web 8
+90 tests    core 39 · api 36 · mcp 7 · web 8
 5 projects  core, api, mcp, web, buyer — all typechecked by `npm run verify`
 ```
 
 | Suite | What it pins down |
 |---|---|
-| `test:core` | The predicate: the recorded false positive, single-signer fallback, argument-shape rejection, `stellar:pubnet` and `stellar:*` signer keys, amount round-trips. |
+| `test:core` | The predicate: the recorded false positive, single-signer fallback, argument-shape rejection, `stellar:pubnet` and `stellar:*` signer keys, amount round-trips, and that one payout address collapses to one registry listing. |
 | `test:api` | The six routes, probe parsing (header and body challenges), read-time status decay against aged history, integer volume sums, keyset pagination. |
 | `test:mcp` | Tool output shape, trust evidence, and that an API failure becomes a reported error rather than a crash. |
 | `test:web` | Money formatting, Stellar Expert URLs, and that no mock record implies a check the predicate cannot perform. |
@@ -372,8 +373,9 @@ Stated here rather than discovered by a reader:
 - **We verify what was invoked, not who authorised it.** Horizon exposes no
   Soroban authorization tree, so `no_auth_entry` is reserved for a future
   RPC-based verifier and is never emitted today.
-- **The registry only lists what could be reached and probed.** Three sellers,
-  from nine candidates. It is not exhaustive and does not claim to be.
+- **The registry only lists what could be reached and probed.** Two sellers, two
+  payout addresses, from nine candidates. It is not exhaustive and does not claim
+  to be.
 - **The probe issues `GET` only.** The four MCP endpoints in the Bazaar answer
   `200` to every call and are not x402-gated, so they stay `pending`. A future
   list that genuinely gates `tools/call` would need a POST probe and each tool's
@@ -381,7 +383,7 @@ Stated here rather than discovered by a reader:
 - **Settlements join to sellers by payout address.** Unmatched payments are stored
   with `sellerId: null` and rendered `unattributed` — a real and common outcome,
   not an error.
-- **Testnet only, so far.** The index holds 4 settlements and 25 rejections. The
+- **Testnet only, so far.** The index holds 7 settlements and 25 rejections. The
   mainnet path exists in the code (`--network mainnet`) but has not been run here.
 - **MPP sessions are out of scope.** This indexes x402 only.
 

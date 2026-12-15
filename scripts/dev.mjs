@@ -20,6 +20,15 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
+
+// `.env` at the repository root, so `WEB_PORT` / `PORT` set there apply here too.
+// Shell values win: loadEnvFile never overwrites something already set.
+try {
+  process.loadEnvFile(path.join(root, ".env"));
+} catch {
+  // no .env; the defaults below are the whole configuration
+}
+
 const apiDir = path.join(root, "apps", "api");
 const webDir = path.join(root, "apps", "web");
 const viteBin = path.join(root, "node_modules", "vite", "bin", "vite.js");
@@ -31,8 +40,11 @@ if (!existsSync(viteBin)) {
   process.exit(1);
 }
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:8787";
+// The UI must follow the API port, not a constant. Deriving it from PORT is what
+// keeps `PORT=9000 npm run dev` working; a hardcoded default here pointed the web
+// app at an empty port whenever the API was moved.
 const apiPort = process.env.PORT ?? "8787";
+const apiUrl = process.env.VITE_API_URL ?? `http://127.0.0.1:${apiPort}`;
 const webPort = process.env.WEB_PORT ?? "3000";
 const children = [];
 

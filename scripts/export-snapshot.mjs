@@ -13,6 +13,8 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import { collapseByPayout } from "@waypoint/core";
+
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const dbPath = path.join(repoRoot, "apps", "api", "waypoint.db");
 const outPath = path.join(repoRoot, "apps", "web", "src", "lib", "snapshot-data.ts");
@@ -96,6 +98,15 @@ const sellers = sellerRows.map((row) => {
   };
 });
 
+// Same rule as the read API: one payout address is one seller. Applying it here
+// (rather than only in the API) is what keeps the deployed snapshot showing the
+// same registry a live API would.
+const sellersDeduped = collapseByPayout(
+  sellers,
+  (seller) => seller.payTo,
+  (seller) => seller.settlements.txCount,
+);
+
 /* -------------------------------------------------------------- settlements */
 
 const settlements = all(
@@ -178,7 +189,7 @@ import type { NetworkStats, RejectedCandidate, Seller, Settlement } from "./type
 
 export const SNAPSHOT_RECORDED_AT = ${JSON.stringify(recordedAt)};
 
-export const SNAPSHOT_SELLERS: Seller[] = ${JSON.stringify(sellers, null, 2)};
+export const SNAPSHOT_SELLERS: Seller[] = ${JSON.stringify(sellersDeduped, null, 2)};
 
 export const SNAPSHOT_SETTLEMENTS: Settlement[] = ${JSON.stringify(settlements, null, 2)};
 
@@ -189,7 +200,7 @@ export const SNAPSHOT_STATS: NetworkStats = ${JSON.stringify(stats, null, 2)};
 
 writeFileSync(outPath, file, "utf8");
 console.log(
-  `[snapshot] ${sellers.length} seller(s), ${settlements.length} settlement(s), ` +
+  `[snapshot] ${sellersDeduped.length} seller(s), ${settlements.length} settlement(s), ` +
     `${rejected.length} rejection(s) -> ${path.relative(repoRoot, outPath)}`,
 );
 void usdc;
