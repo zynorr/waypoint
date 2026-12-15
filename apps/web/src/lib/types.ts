@@ -101,12 +101,10 @@ export interface Settlement {
 // Mirrors RejectReason in @waypoint/core. Keep the two in step: a reason with no
 // branch that emits it will rot into a lie.
 export type RejectionReason =
-  | "signer_not_known"
   | "failed_transaction"
   | "no_invoke_contract"
   | "inner_op_not_transfer"
-  | "not_sep41_contract"
-  | "no_auth_entry";
+  | "not_sep41_contract";
 
 export interface RejectedCandidate {
   txHash: string;

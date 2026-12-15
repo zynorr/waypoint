@@ -22,6 +22,9 @@ import {
   discoverSigners,
   parseEnvelope,
   toBaseUnits,
+  tokenMap,
+  USDC_MAINNET,
+  USDC_TESTNET,
 } from "@waypoint/core";
 import type { Network, ObservedTransaction } from "@waypoint/core";
 
@@ -76,7 +79,7 @@ const CONFIG: Record<string, NetworkConfig> = {
     network: "stellar:testnet",
     rpc: "https://soroban-testnet.stellar.org",
     horizon: "https://horizon-testnet.stellar.org",
-    usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    usdc: USDC_TESTNET.contract,
     facilitators: [
       {
         name: "OpenZeppelin Relayer",
@@ -96,7 +99,7 @@ const CONFIG: Record<string, NetworkConfig> = {
     network: "stellar:mainnet",
     rpc: "https://mainnet.sorobanrpc.com",
     horizon: "https://horizon.stellar.org",
-    usdc: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    usdc: USDC_MAINNET.contract,
     facilitators: [
       {
         name: "OpenZeppelin Relayer",
@@ -128,6 +131,12 @@ async function rpc<T>(method: string, params: unknown): Promise<T> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
+  // RPC surfaces failures as HTTP errors *and* as a JSON-RPC `error` member; check
+  // both, so a 429 or a 503 is reported as itself instead of a JSON parse error.
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`${method}: HTTP ${res.status} from ${cfg.rpc}${detail ? ` — ${detail.slice(0, 200)}` : ""}`);
+  }
   const json = (await res.json()) as { result?: T; error?: { message: string } };
   if (json.error) throw new Error(`${method}: ${json.error.message}`);
   if (json.result === undefined) throw new Error(`${method}: empty result`);
@@ -301,12 +310,7 @@ async function main(): Promise<void> {
   const signers = buildSignerMap(discoveries);
   console.log(`[ingest] ${signers.size} distinct signer(s) across ${discoveries.length} facilitator(s)`);
 
-  const tokens = new Map([
-    [
-      cfg.usdc,
-      { code: "USDC", contract: cfg.usdc, decimals: 7 },
-    ],
-  ]);
+  const tokens = tokenMap(cfg.network);
 
   const source = arg("source", "signer");
   const candidates: string[] = [];

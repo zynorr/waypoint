@@ -23,9 +23,7 @@ const db = new DatabaseSync(dbPath, { readOnly: true });
 const all = (sql, ...params) => db.prepare(sql).all(...params);
 
 const NETWORK = "stellar:testnet";
-const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 
-const usdc = { code: "USDC", contract: USDC, decimals: 7 };
 
 function bigIntToDecimal(value, decimals) {
   const base = 10n ** BigInt(decimals);
@@ -203,5 +201,4 @@ console.log(
   `[snapshot] ${sellersDeduped.length} seller(s), ${settlements.length} settlement(s), ` +
     `${rejected.length} rejection(s) -> ${path.relative(repoRoot, outPath)}`,
 );
-void usdc;
 

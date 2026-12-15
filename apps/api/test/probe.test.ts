@@ -75,10 +75,13 @@ describe("probeEndpoint", () => {
     });
   });
 
-  it("calls an endpoint that answers 200 unreachable, not verified", async () => {
+  it("treats a 200 as reached-but-not-payable, not as unreachable", async () => {
     await withServer(200, JSON.stringify({ ok: true }), async (url) => {
       const outcome = await probeEndpoint(url);
-      assert.equal(outcome.status, "unreachable");
+      // It answered, so it is `pending` — the same verdict the registry derives
+      // for a reached endpoint that never produced usable terms. Calling it
+      // `unreachable` would blame the network for a routing mistake.
+      assert.equal(outcome.status, "pending");
       assert.equal(outcome.terms, null);
       assert.match(outcome.probe.error ?? "", /expected HTTP 402, got 200/);
     });

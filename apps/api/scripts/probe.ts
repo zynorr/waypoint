@@ -13,12 +13,26 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { toDecimalString } from "@waypoint/core";
+import { ALLOWLISTED_TOKENS, toDecimalString, tokenMap } from "@waypoint/core";
 import type { Asset, Network, PriceQuote } from "@waypoint/core";
 
 import { migrate, openDatabase } from "../src/db.ts";
 import { probeEndpoint } from "../src/probe.ts";
 import { deriveStatus, ratioToUptime } from "../src/status.ts";
+
+// Same `.env` loading as `ingest`: DATABASE_URL may be set there, and a worker
+// that silently used a different database than the API would be very confusing.
+// A loop, not one try block: each file is optional independently.
+for (const file of [
+  path.resolve(process.cwd(), "../../.env"),
+  path.resolve(process.cwd(), ".env"),
+]) {
+  try {
+    process.loadEnvFile(file);
+  } catch {
+    // no .env at this location; nothing to load
+  }
+}
 
 interface Candidate {
   id: string;
@@ -36,18 +50,21 @@ interface CandidatesFile {
   candidates?: Candidate[];
 }
 
-const KNOWN_ASSETS: Record<Network, Asset> = {
-  "stellar:testnet": {
-    code: "USDC",
-    contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-    decimals: 7,
-  },
-  "stellar:mainnet": {
-    code: "USDC",
-    contract: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-    decimals: 7,
-  },
+// Contract addresses come from `@waypoint/core`, the same place the ingest
+// worker reads them. A duplicated USDC address is exactly the bug that produces
+// plausible, wrong attribution.
+const DEFAULT_ASSET: Record<Network, Asset> = {
+  "stellar:testnet": requireToken("stellar:testnet"),
+  "stellar:mainnet": requireToken("stellar:mainnet"),
 };
+
+function requireToken(network: Network): Asset {
+  const [first] = ALLOWLISTED_TOKENS[network];
+  if (first === undefined) {
+    throw new Error(`no allowlisted token for ${network}`);
+  }
+  return first;
+}
 
 function arg(name: string, fallback: string): string {
   const index = process.argv.indexOf(`--${name}`);
@@ -135,8 +152,11 @@ async function runPass(): Promise<void> {
 
   // The asset must be one we actually know. An unrecognised contract is not a
   // price we can render, so it cannot be listed as verified.
-  const known = KNOWN_ASSETS[candidate.network];
-  const asset = outcome.terms?.assetContract === known.contract ? known : null;
+  const known = DEFAULT_ASSET[candidate.network];
+  const asset =
+    outcome.terms === null
+      ? null
+      : (tokenMap(candidate.network).get(outcome.terms.assetContract) ?? null);
 
   let price: PriceQuote | null = null;
   if (outcome.terms && asset) {

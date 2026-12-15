@@ -35,8 +35,10 @@ import type {
  * ## Known limitation
  *
  * This path reads Horizon, which does not expose the Soroban authorization
- * tree. We verify *what was invoked*, not *who authorised it*. `no_auth_entry`
- * is reserved for a future RPC-based verifier and is not emitted today.
+ * tree. We verify *what was invoked*, not *who authorised it*. Closing that gap
+ * needs an RPC verifier that decodes `SorobanAuthorizationEntry` from the
+ * transaction meta; until then there is no reason code for it, because no check
+ * runs.
  */
 
 export interface ObservedOperation {

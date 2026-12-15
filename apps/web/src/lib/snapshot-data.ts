@@ -3,12 +3,12 @@
  *
  * Produced by `node scripts/export-snapshot.mjs` from apps/api/waypoint.db.
  * A static host cannot run the read API, so the deployed UI is given real chain
- * data frozen at 2026-12-15T16:05:24.357Z, and labels it as a snapshot in the UI.
+ * data frozen at 2026-12-15T17:22:27.048Z, and labels it as a snapshot in the UI.
  */
 
 import type { NetworkStats, RejectedCandidate, Seller, Settlement } from "./types";
 
-export const SNAPSHOT_RECORDED_AT = "2026-12-15T16:05:24.357Z";
+export const SNAPSHOT_RECORDED_AT = "2026-12-15T17:22:27.048Z";
 
 export const SNAPSHOT_SELLERS: Seller[] = [
   {
@@ -31,9 +31,9 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     "x402Version": 2,
     "status": "verified",
     "latestProbe": {
-      "probedAt": "2026-12-15T15:44:44.602Z",
+      "probedAt": "2026-12-15T17:19:24.532Z",
       "httpStatus": 402,
-      "latencyMs": 321,
+      "latencyMs": 374,
       "challengeValid": true,
       "challengeSource": "header",
       "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://demo.rail402.dev/weather?city=Istanbul\",\"description\":\"Current weather for a city\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"10000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP\",\"maxTimeoutSeconds\":300,\"extra\":{\"areFeesSponsored\":true}}],\"extensions\":{\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"queryParams\":{\"city\":\"Istanbul\"},\"method\":\"GET\"},\"output\":{\"type\":\"json\",\"example\":{\"city\":\"Istanbul\",\"temperature\":21,\"conditions\":\"sunny\"}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"GET\"]},\"queryParams\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"maxLength\":80,\"description\":\"City name\"}},\"required\":[\"city\"],\"additionalProperties\":false}},\"required\":[\"type\",\"method\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}}}}",
@@ -54,8 +54,8 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     },
     "uptime": {
       "window": "7d",
-      "probes": 5,
-      "ok": 5,
+      "probes": 6,
+      "ok": 6,
       "ratio": 1
     },
     "priceHistory": [
@@ -135,6 +135,17 @@ export const SNAPSHOT_SELLERS: Seller[] = [
             "decimals": 7
           }
         }
+      },
+      {
+        "observedAt": "2026-12-15T17:19:24.532Z",
+        "price": {
+          "amount": "0.001",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
       }
     ],
     "settlements": {
@@ -174,9 +185,9 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     "x402Version": 2,
     "status": "verified",
     "latestProbe": {
-      "probedAt": "2026-12-15T15:44:44.933Z",
+      "probedAt": "2026-12-15T17:19:24.918Z",
       "httpStatus": 402,
-      "latencyMs": 2457,
+      "latencyMs": 2004,
       "challengeValid": true,
       "challengeSource": "header",
       "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://paid-price-api.vercel.app/price/xlm\",\"description\":\"Current XLM price from Reflector Pulse (USDC-settled)\",\"mimeType\":\"\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"10000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBGDV5QFZFZV5N32S4QWWYFBQFYZXEW2ZOTFXD77EHJULVIK24D5YSDA\",\"maxTimeoutSeconds\":300,\"extra\":{\"areFeesSponsored\":true}}]}",
@@ -197,8 +208,8 @@ export const SNAPSHOT_SELLERS: Seller[] = [
     },
     "uptime": {
       "window": "7d",
-      "probes": 5,
-      "ok": 5,
+      "probes": 6,
+      "ok": 6,
       "ratio": 1
     },
     "priceHistory": [
@@ -278,6 +289,17 @@ export const SNAPSHOT_SELLERS: Seller[] = [
             "decimals": 7
           }
         }
+      },
+      {
+        "observedAt": "2026-12-15T17:19:24.918Z",
+        "price": {
+          "amount": "0.001",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
       }
     ],
     "settlements": {
@@ -287,6 +309,73 @@ export const SNAPSHOT_SELLERS: Seller[] = [
       "lastSettlementAt": null
     },
     "repoUrl": "https://github.com/Bran18/paid-price-api"
+  },
+  {
+    "id": "try-cli-jukj-onrender-com-fortune",
+    "name": "try-cli-jukj.onrender.com/fortune",
+    "description": "A fortune-cookie fortune with six lucky numbers. Pick a topic (wisdom, luck, love, work, adventure) or get a random one.",
+    "endpoint": "https://try-cli-jukj.onrender.com/fortune",
+    "category": "entertainment",
+    "network": "stellar:testnet",
+    "price": {
+      "amount": "0.01",
+      "asset": {
+        "code": "USDC",
+        "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "decimals": 7
+      }
+    },
+    "payTo": "GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B",
+    "scheme": "exact",
+    "x402Version": 2,
+    "status": "verified",
+    "latestProbe": {
+      "probedAt": "2026-12-15T17:19:34.967Z",
+      "httpStatus": 402,
+      "latencyMs": 693,
+      "challengeValid": true,
+      "challengeSource": "header",
+      "challengeRaw": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://try-cli-jukj.onrender.com/fortune\",\"description\":\"A fortune-cookie fortune with six lucky numbers. Pick a topic (wisdom, luck, love, work, adventure) or get a random one.\",\"mimeType\":\"application/json\",\"serviceName\":\"Stellar Fortunes\",\"tags\":[\"fortune\",\"fortune-cookie\",\"lucky-numbers\",\"wisdom\",\"fun\"]},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"stellar:testnet\",\"amount\":\"100000\",\"asset\":\"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA\",\"payTo\":\"GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B\",\"maxTimeoutSeconds\":60,\"extra\":{\"areFeesSponsored\":true}}],\"extensions\":{\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"queryParams\":{\"topic\":\"luck\"},\"method\":\"GET\"},\"output\":{\"type\":\"json\",\"example\":{\"fortune\":\"A pleasant surprise is waiting for you.\",\"topic\":\"luck\",\"luckyNumbers\":[3,12,19,27,34,41]}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"GET\"]},\"queryParams\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"description\":\"Kind of fortune: wisdom, luck, love, work, or adventure. Random if omitted.\",\"enum\":[\"wisdom\",\"luck\",\"love\",\"work\",\"adventure\"]}}}},\"required\":[\"type\",\"method\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}}}}",
+      "challenge": {
+        "x402Version": 2,
+        "scheme": "exact",
+        "network": "stellar:testnet",
+        "payTo": "GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B",
+        "price": {
+          "amount": "0.01",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
+      }
+    },
+    "uptime": {
+      "window": "7d",
+      "probes": 4,
+      "ok": 1,
+      "ratio": 0.25
+    },
+    "priceHistory": [
+      {
+        "observedAt": "2026-12-15T17:19:34.967Z",
+        "price": {
+          "amount": "0.01",
+          "asset": {
+            "code": "USDC",
+            "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "decimals": 7
+          }
+        }
+      }
+    ],
+    "settlements": {
+      "txCount": 0,
+      "volumeByAsset": [],
+      "uniquePayers": 0,
+      "lastSettlementAt": null
+    }
   }
 ];
 
@@ -730,5 +819,5 @@ export const SNAPSHOT_STATS: NetworkStats = {
     "Rail402"
   ],
   "rejected": 25,
-  "asOf": "2026-12-15T16:05:24.353Z"
+  "asOf": "2026-12-15T17:22:27.040Z"
 };

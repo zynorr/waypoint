@@ -66,13 +66,12 @@ export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
 
 // Mirrors RejectReason in @waypoint/core. Readable label for scanning; the
 // exact identifier stays available via the title attribute and the detail text.
+// Every key here is a reason the predicate can actually emit.
 const REASON_LABELS: Record<RejectionReason, string> = {
-  signer_not_known: "unknown signer",
   failed_transaction: "failed transaction",
   no_invoke_contract: "no contract invocation",
   inner_op_not_transfer: "not a transfer",
   not_sep41_contract: "not a SEP-41 token",
-  no_auth_entry: "no auth entry",
 };
 
 export function ReasonBadge({ reason }: { reason: RejectionReason }) {

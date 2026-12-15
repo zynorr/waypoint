@@ -1,9 +1,9 @@
 /**
  * Wire types for Waypoint.
  *
- * These are the contract shared with the UI (`UI-PROMPT.md` §3) and with the
- * MCP server. Changing a field here means changing it everywhere; the UI is
- * built against these exact names.
+ * These are the contract shared with the UI (`apps/web`) and with the MCP
+ * server. Changing a field here means changing it everywhere; the UI is built
+ * against these exact names.
  */
 
 export type Network = "stellar:testnet" | "stellar:mainnet";
@@ -116,13 +116,21 @@ export interface Settlement {
 
 /* ------------------------------------------------------------------ rejected */
 
+/**
+ * Why a transaction that involved a facilitator was not counted as a payment.
+ *
+ * Every member here is emitted by `attributeTransaction` and exercised by a
+ * test. There is deliberately no member for "the facilitator is unknown" — such
+ * a transaction is `ignored`, not rejected, because it never touched anyone we
+ * track. There is also no member for a missing authorization entry: Horizon
+ * exposes no Soroban authorization tree, so no check ever runs. A verifier that
+ * reads transaction meta would add its own reason at that point.
+ */
 export type RejectReason =
-  | "signer_not_known"
   | "failed_transaction"
   | "no_invoke_contract"
   | "inner_op_not_transfer"
-  | "not_sep41_contract"
-  | "no_auth_entry";
+  | "not_sep41_contract";
 
 /**
  * A transaction that touched a facilitator but is not a payment.

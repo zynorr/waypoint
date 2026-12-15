@@ -103,13 +103,13 @@ inner operation invokes `current_seed` on a contract that is not a token. Waypoi
 records it as rejected, and the test suite keeps it that way.
 
 **A catalog is not a registry.** Rail402's Bazaar listed 7 testnet resources.
-Probing them produced **1 verified, 4 pending, 2 unreachable**:
+Probing them produced **2 verified, 4 pending, 1 unreachable**:
 
 | Outcome | Detail |
 |---|---|
-| 1 verified | `demo.rail402.dev/weather` — the only one that answered `402` |
+| 2 verified | `demo.rail402.dev/weather`, `try-cli-jukj.onrender.com/fortune` — the only two that answered `402` |
 | 4 pending | four MCP endpoints. `initialize`, `tools/list` **and** `tools/call` all return `200`; they are advertised as x402 resources but are **not gated at all** |
-| 2 unreachable | connection timeouts |
+| 1 unreachable | a Render free-tier instance that did not wake inside the probe timeout. It verified on a later attempt — which is why status is derived from probe history rather than asserted once |
 
 `apps/api/candidates.json` keeps all nine candidates. Only the endpoints that
 answered `402` appear in the registry, and two of those resolved to the same
@@ -249,9 +249,9 @@ attempt, and the last known price survives a blip. A temporary failure does not
 delist a working seller or wipe its terms.
 
 **Unlisted candidates stay visible to the probe and invisible to the registry.**
-Nine candidates exist; two payout addresses are listed. The rest are recorded with
-the reason they failed, because "why isn't this listed" is a real question and
-deleting the answer would be a form of lying. A tenth state matters too: two
+Nine candidates exist; three payout addresses are listed. The rest are recorded
+with the reason they failed, because "why isn't this listed" is a real question
+and deleting the answer would be a form of lying. A tenth state matters too: two
 catalog entries resolved to the same payout address, so they collapse into one
 listing — otherwise one seller would occupy two cards and inflate the count.
 
@@ -371,12 +371,18 @@ Stated here rather than discovered by a reader:
 
 - **Attribution requires a facilitator that publishes its signers.** A seller
   settling through an unlisted facilitator is not counted.
+- **`ingest` samples a facilitator's signers, it does not sweep them all.**
+  `--signers` controls how many are visited (default 8 of 26 for Rail402), and
+  `--max-tx` caps transactions per run. A settlement submitted by an unvisited
+  channel account is missed. Raise both for a fuller index; neither changes the
+  predicate, only how much of the chain is looked at.
 - **We verify what was invoked, not who authorised it.** Horizon exposes no
-  Soroban authorization tree, so `no_auth_entry` is reserved for a future
-  RPC-based verifier and is never emitted today.
-- **The registry only lists what could be reached and probed.** Two sellers, two
-  payout addresses, from nine candidates. It is not exhaustive and does not claim
-  to be.
+  Soroban authorization tree, so there is no check for a signed auth entry and no
+  reason code that claims to have performed one. Closing that gap needs an RPC
+  verifier that decodes the transaction meta.
+- **The registry only lists what could be reached and probed.** Three sellers,
+  three payout addresses, from nine candidates. It is not exhaustive and does not
+  claim to be.
 - **The probe issues `GET` only.** The four MCP endpoints in the Bazaar answer
   `200` to every call and are not x402-gated, so they stay `pending`. A future
   list that genuinely gates `tools/call` would need a POST probe and each tool's

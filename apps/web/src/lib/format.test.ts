@@ -76,10 +76,10 @@ test("All mock records carry _mock: true and contain zero placeholder clichés",
 });
 
 test("Every mock rejection reason is one the predicate can actually emit", () => {
-  // `signer_not_known` and `no_auth_entry` exist in the union but are never
-  // emitted: an unknown facilitator returns `ignored` rather than a rejection,
-  // and Horizon exposes no Soroban authorization tree to check. Mock data must
-  // not imply a check that does not run.
+  // The union contains only reasons `attributeTransaction` emits, each covered by
+  // a test. Notably absent: anything about authorization entries — Horizon
+  // exposes no Soroban auth tree, so no such check runs, and mock data must not
+  // imply a check that does not exist.
   const EMITTED = new Set([
     "failed_transaction",
     "no_invoke_contract",

@@ -449,6 +449,14 @@ export interface SellerQuery {
   limit?: number | undefined;
 }
 
+/**
+ * Escape the characters SQL `LIKE` treats as wildcards, so a search for "50%"
+ * looks for a literal percent sign instead of matching everything.
+ */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
 export function listSellers(db: DatabaseSync, query: SellerQuery): Paged<Seller> {
   const limit = clampLimit(query.limit);
   const aggregates = sellerAggregates(db, query.network);
@@ -457,8 +465,10 @@ export function listSellers(db: DatabaseSync, query: SellerQuery): Paged<Seller>
   const params: Array<string | number> = [query.network];
 
   if (query.q) {
-    where.push("(name LIKE ? OR description LIKE ? OR category LIKE ? OR endpoint LIKE ?)");
-    const like = `%${query.q}%`;
+    where.push(
+      "(name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\' OR endpoint LIKE ? ESCAPE '\\')",
+    );
+    const like = `%${escapeLike(query.q)}%`;
     params.push(like, like, like, like);
   }
   if (query.category && query.category.length > 0) {
@@ -537,17 +547,23 @@ export function listSellers(db: DatabaseSync, query: SellerQuery): Paged<Seller>
   };
 }
 
-export function getSeller(db: DatabaseSync, id: string): Seller | null {
-  const row = db.prepare("SELECT * FROM sellers WHERE id = ?").get(id) as unknown as
-    | SellerRow
-    | undefined;
-  if (!row) return null;
+/**
+ * One seller by id.
+ *
+ * `network` is required rather than optional: seller ids are only unique within
+ * a network in principle, and a mainnet seller must not answer a testnet query.
+ */
+export function getSeller(db: DatabaseSync, id: string, network: Network): Seller | null {
+  const row = db
+    .prepare("SELECT * FROM sellers WHERE id = ? AND network = ?")
+    .get(id, network) as SellerRow | undefined;
+  if (row === undefined) return null;
 
   // Same rule as listSellers: never-verified candidates are not sellers.
   const info = liveStatuses(db, Date.now()).get(row.id);
   if (info?.everOk !== true) return null;
 
-  return toSeller(row, sellerAggregates(db, row.network as Network).get(row.id), info.status);
+  return toSeller(row, sellerAggregates(db, network).get(row.id), info.status);
 }
 
 export function listCategories(db: DatabaseSync, network: Network): string[] {

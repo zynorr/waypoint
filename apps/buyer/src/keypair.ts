@@ -7,18 +7,21 @@
  * Does three things, all idempotent:
  *   1. generates an Ed25519 keypair and writes it to apps/buyer/.payer.key (gitignored)
  *   2. funds it with testnet XLM via Friendbot
- *   3. opens a USDC trustline so it can hold what x402 settles in
+ *   3. opens a USDC trustline, then buys a small amount of USDC on the testnet DEX
  *
- * It cannot fund USDC: Circle's faucet is reCAPTCHA-gated, so there is no
- * automated path. The script prints the address and the exact faucet steps.
- * That is a real constraint, not something to paper over.
+ * Circle's faucet is reCAPTCHA-gated, so there is no scriptable way to get testnet
+ * USDC from Circle. USDC is an ordinary Stellar asset though, so the DEX route
+ * works with Friendbot's free XLM and needs no human step. The buy is bounded
+ * (see `ensureUsdc`) — it crosses the best ask and stops, rather than resting an
+ * order that could fill later at a different price.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { Asset, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
-const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+import { USDC_TESTNET_ISSUER as USDC_ISSUER } from "@waypoint/core";
+
 const HORIZON = "https://horizon-testnet.stellar.org";
 const FRIENDBOT = "https://friendbot.stellar.org";
 const KEY_FILE = path.resolve(import.meta.dirname, "..", ".payer.key");

@@ -7,6 +7,7 @@
  */
 
 export * from "./types.ts";
+export * from "./assets.ts";
 export * from "./attribution.ts";
 export * from "./envelope.ts";
 export * from "./networks.ts";

@@ -72,6 +72,16 @@ export function handleRequest(
 
   /* -------------------------------------------------------------- sellers -- */
   if (path === "/v1/sellers") {
+    // `maxPrice` is compared numerically in SQL; a non-numeric value would be
+    // cast to 0 and silently return an empty registry. Reject it instead.
+    const maxPrice = url.searchParams.get("maxPrice");
+    if (maxPrice !== null) {
+      const parsed = Number(maxPrice);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        return badRequest(`maxPrice must be a non-negative number; got "${maxPrice}"`);
+      }
+    }
+
     return {
       status: 200,
       body: listSellers(db, {
@@ -79,7 +89,7 @@ export function handleRequest(
         q: url.searchParams.get("q") ?? undefined,
         category: parseList(url.searchParams.getAll("category")),
         asset: url.searchParams.get("asset") ?? undefined,
-        maxPrice: url.searchParams.get("maxPrice") ?? undefined,
+        maxPrice: maxPrice ?? undefined,
         sort: url.searchParams.get("sort") ?? undefined,
         cursor: url.searchParams.get("cursor"),
         limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : undefined,
@@ -90,9 +100,12 @@ export function handleRequest(
   const sellerMatch = /^\/v1\/sellers\/(.+)$/.exec(path);
   if (sellerMatch) {
     const id = decodeURIComponent(sellerMatch[1] ?? "");
-    const seller = getSeller(db, id);
+    const seller = getSeller(db, id, network);
     if (!seller) {
-      return { status: 404, body: { error: "not_found", message: `no seller "${id}"` } };
+      return {
+        status: 404,
+        body: { error: "not_found", message: `no seller "${id}" on ${network}` },
+      };
     }
     return { status: 200, body: seller };
   }

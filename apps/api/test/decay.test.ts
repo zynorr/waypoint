@@ -83,7 +83,7 @@ describe("read-time status derivation", () => {
   it("decays to unreachable once the last good probe is beyond a day", () => {
     const db = seed();
     recordProbe(db, 26 * 60 * MIN, true, 402);
-    const seller = getSeller(db, "windy");
+    const seller = getSeller(db, "windy", "stellar:testnet");
     assert.equal(seller?.status, "unreachable");
   });
 
@@ -91,7 +91,7 @@ describe("read-time status derivation", () => {
     const db = seed();
     recordProbe(db, 30 * MIN, true, 402); // still inside the 24h stale window
     recordProbe(db, 1 * MIN, false, 0); // most recent attempt died
-    const seller = getSeller(db, "windy");
+    const seller = getSeller(db, "windy", "stellar:testnet");
     // A blip does not delist: the history is what counts.
     assert.equal(seller?.status, "stale");
   });
@@ -102,7 +102,7 @@ describe("read-time status derivation", () => {
     // but never verified. A catalog entry is not a listing.
     recordProbe(db, 2 * MIN, false, 404);
     assert.equal(listSellers(db, { network: "stellar:testnet" }).items.length, 0);
-    assert.equal(getSeller(db, "windy"), null);
+    assert.equal(getSeller(db, "windy", "stellar:testnet"), null);
   });
 
   it("lists a seller as soon as one probe succeeds", () => {

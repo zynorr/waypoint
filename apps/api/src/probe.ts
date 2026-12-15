@@ -52,10 +52,12 @@ function asString(value: unknown): string | null {
 function pick(x402: AcceptEntry): ProbeTerms | null {
   const network = asString(x402.network);
   const payTo = asString(x402.payTo);
-  const assetContract =
-    asString(x402.asset) ?? asString(x402.extra?.asset ?? null);
-  const amountRaw =
-    asString(x402.maxAmountRequired) ?? asString(x402.amount);
+  const assetContract = asString(x402.asset) ?? asString(x402.extra?.asset ?? null);
+  // `amount` is the x402 v2 field, and the Stellar `exact` scheme is v2-only.
+  // `maxAmountRequired` is the v1 spelling; it is accepted as a fallback for
+  // tolerance but never preferred, so a resource advertising both is read the
+  // way the current spec defines it.
+  const amountRaw = asString(x402.amount) ?? asString(x402.maxAmountRequired);
 
   if (!network || !payTo || !assetContract || !amountRaw) return null;
   if (x402.scheme !== "exact") return null;
@@ -106,8 +108,11 @@ export async function probeEndpoint(
   const text = await response.text().catch(() => "");
 
   if (response.status !== 402) {
+    // Reached, but not payable. `pending` rather than `unreachable`: the endpoint
+    // answered, so "unreachable" would misdescribe it, and the registry derives
+    // status the same way (`status.ts`). A 404/405 is a human-fixable problem.
     return {
-      status: "unreachable",
+      status: "pending",
       raw: text || null,
       terms: null,
       probe: {
@@ -125,17 +130,20 @@ export async function probeEndpoint(
   let challengeSource: "header" | "body" = "body";
 
   // The challenge may arrive base64-encoded in a `Payment-Required` header
-  // rather than in the body. Verified on 2026-12-12 against two live sellers —
+  // rather than in the body — which is what the x402 v2 flow specifies, and what
+  // both live sellers we probed actually do. Verified 2026-12-12 against
   // https://paid-price-api.vercel.app/price/xlm and
-  // https://demo.rail402.dev/weather — both return a JSON body of `{}` and put
-  // the terms in this header. Reading only the body would find nothing.
+  // https://demo.rail402.dev/weather: a JSON body of `{}` with the terms in this
+  // header. Reading only the body would find nothing.
+  //
+  // `Buffer.from(..., "base64")` never throws on bad input — it silently drops
+  // invalid characters — so the header is only trusted once it parses as JSON.
   const headerChallenge = response.headers.get("payment-required");
   if (headerChallenge !== null && headerChallenge.length > 0) {
-    try {
-      challengeText = Buffer.from(headerChallenge, "base64").toString("utf8");
+    const decoded = Buffer.from(headerChallenge, "base64").toString("utf8");
+    if (decoded.trim().startsWith("{")) {
+      challengeText = decoded;
       challengeSource = "header";
-    } catch {
-      // Not valid base64 — fall through and treat the body as the challenge.
     }
   }
 
