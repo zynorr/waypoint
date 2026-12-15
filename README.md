@@ -279,7 +279,7 @@ no package manager beyond npm.
 ```bash
 npm install
 npm run dev          # API on :8787, UI on :3000, pointed at each other
-npm run verify       # typecheck all five packages + 90 tests
+npm run verify       # typecheck all five packages + 92 tests
 ```
 
 A fresh clone has an **empty index**, so the UI shows its honest empty states. Fill
@@ -319,51 +319,81 @@ safe to run offline and in CI.
 
 ## Deploy
 
-The web UI deploys to Vercel from this repository with no project settings
-changed. Leave **Root Directory** at the repository root and import:
+Two parts, because they have opposite requirements. The UI is a static bundle and
+belongs on a CDN. The API is a long-lived process with a writable database, so it
+needs a machine with a disk.
 
 ```
-installCommand    npm ci
-buildCommand      npm run build --workspace @waypoint/web
-outputDirectory   dist
-rewrites          /((?!assets/).*) -> /index.html
+Browser ──► Vercel (static bundle + /v1 proxy) ──► Fly.io (API + SQLite volume)
 ```
 
-The web build emits to **both** `apps/web/dist` and the repository root's `dist`,
-so the deployment works whether **Root Directory** is the repository root or
-`apps/web`. Nothing else changes.
+The browser only ever calls its own origin. `vercel.json` forwards `/v1/*` and
+`/health` to the API, so there is no cross-origin request and no CORS to get
+wrong. The rewrites are listed **before** the SPA catch-all — otherwise
+`/((?!assets/).*)` would swallow `/v1` and answer it with `index.html`.
 
-That duplication is deliberate. Vercel reported `[STATIC_BUILD_NO_OUT_DIR]` while
-looking for `dist` under a project root this repository cannot see, so the build
-puts a bundle at every plausible answer instead of depending on a setting being
-ticked correctly.
+### The UI (Vercel)
 
-**No environment variables are required.** With none set the deployment serves the
-**recorded index** — real chain data, frozen at build time — and the footer records
-the snapshot timestamp. Invented sample data is opt-in only (`VITE_USE_MOCK=1`),
-and only then does the `Development data — not real settlements` banner appear.
+Import the repository, leave **Root Directory** at the root, change nothing. The
+build emits to both `apps/web/dist` and the repository root's `dist`, so the
+deployment works whichever root Vercel resolves.
 
-To point a deployment at a live index, set these as **build-time** variables (Vite
-inlines `VITE_*` during the build, so a change needs a redeploy):
+Then point `/v1` at your API: replace `waypoint-api.fly.dev` in
+[`vercel.json`](vercel.json) with your Fly app's hostname and redeploy.
 
-| Variable | Effect |
+### The API (Fly.io)
+
+```bash
+fly apps create waypoint-api
+fly volumes create waypoint_data --size 1 --region iad
+fly secrets set X402_FACILITATOR_TESTNET_API_KEY=...   # optional; see below
+fly deploy
+```
+
+[`Dockerfile`](Dockerfile) builds one image with three processes
+([`apps/api/scripts/supervise.mjs`](apps/api/scripts/supervise.mjs)):
+
+| Process | Cadence | Job |
+|---|---|---|
+| `api` | always on | serve `/v1/*` from `waypoint.db` |
+| `probe` | every `PROBE_INTERVAL_SECONDS` (300) | re-verify sellers, accumulate uptime, decay status |
+| `ingest` | every `INGEST_INTERVAL_SECONDS` (900) | attribute new settlements, link them to sellers |
+
+One machine on purpose: all three processes share the same SQLite file on the
+volume mounted at `/data`, and SQLite gives you one writer at a time. Scaling to
+zero would stop the writers and freeze the registry, which is why
+`auto_stop_machines` is off in [`fly.toml`](fly.toml).
+
+### How the UI decides what to show
+
+The data source is resolved **at runtime, not at build** — one bundle serves both
+cases, and the footer always names the one in use:
+
+| Situation | What happens |
 |---|---|
-| `VITE_API_URL` | Absolute URL of a running read API. Setting it leaves preview mode. |
-| `VITE_USE_MOCK` | `1` forces preview data, `0` requires the API. |
-| `VITE_WAYPOINT_PAYER` | Overrides which payer address is marked `OURS`. The default is this repository's buyer, so the badge works with no configuration. |
+| `/v1` answers JSON | **Live index** — the deployment is reading the API |
+| `/v1` answers `index.html` (no proxy) | falls back to the **recorded snapshot** |
+| API returns 5xx or times out (2.5 s) | falls back to the **recorded snapshot** |
+| `?mock=1` / `VITE_USE_MOCK=1` | **invented records**, behind a banner |
 
-**The API is not deployed there, on purpose.** It is a long-lived `node:http`
-process; its state is `node:sqlite` on disk, and serverless filesystems are
-read-only outside `/tmp`; and it carries the ingest and probe schedulers. A
-per-request function provides none of that. Run it somewhere with a disk and point
-`VITE_API_URL` at it.
+The probe validates a **JSON body**, not a status code. A static host answers any
+unknown path with `index.html` and a 200, so a status check would confidently
+declare the site "live" and then fail on the first real request.
+
+This is why the site never shows error panels when the API is down: it degrades to
+data that is real but older, and says so. Verified by killing the API behind a
+proxy — the footer reverts, the pages keep working, console stays clean.
+
+`VITE_API_URL` still exists for the cases where you *want* a direct, cross-origin
+API (the dev stack sets it); in that mode failures surface instead of falling back,
+because a developer who set it needs to see them.
 
 ---
 
 ## Testing
 
 ```
-90 tests    core 39 · api 36 · mcp 7 · web 8
+92 tests    core 39 · api 36 · mcp 7 · web 10
 5 projects  core, api, mcp, web, buyer — all typechecked by `npm run verify`
 ```
 
@@ -372,7 +402,7 @@ per-request function provides none of that. Run it somewhere with a disk and poi
 | `test:core` | The predicate: the recorded false positive, single-signer fallback, argument-shape rejection, `stellar:pubnet` and `stellar:*` signer keys, amount round-trips, and that one payout address collapses to one registry listing. |
 | `test:api` | The six routes, probe parsing (header and body challenges), read-time status decay against aged history, integer volume sums, keyset pagination. |
 | `test:mcp` | Tool output shape, trust evidence, and that an API failure becomes a reported error rather than a crash. |
-| `test:web` | Money formatting, Stellar Expert URLs, and that no mock record implies a check the predicate cannot perform. |
+| `test:web` | Money formatting, Stellar Expert URLs, that no mock record implies a check the predicate cannot perform, and that data-source resolution falls back to the snapshot instead of throwing. |
 
 CI runs on every push (`.github/workflows/verify.yml`) with two jobs. `verify`
 installs, typechecks and tests. `honesty` fails the build if a fixture loses its

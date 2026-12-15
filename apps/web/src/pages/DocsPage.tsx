@@ -76,7 +76,7 @@ const ENDPOINTS = [
 ];
 
 export function DocsPage() {
-  const configuredBase = getApiBaseUrl() || "http://localhost:8787";
+  const configuredBase = getApiBaseUrl() || window.location.origin;
 
   return (
     <div className="mx-auto max-w-[1120px] space-y-12 px-5 pt-8 sm:px-8 sm:pt-12">

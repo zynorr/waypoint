@@ -6,6 +6,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/v1/:path*",
+      "destination": "https://waypoint-api.fly.dev/v1/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://waypoint-api.fly.dev/health"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }

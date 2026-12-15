@@ -36,6 +36,8 @@ run it with what is already on their machine.
 | `fixtures/` | Recorded chain data. Each file carries `_source` and `_recordedAt`. |
 | `docs/api-notes.md` | Verified API behaviour and the traps that cost real debugging time. |
 | `docs/demo-ui.md` | The narrated walkthrough, scene by scene. |
+| `Dockerfile`, `fly.toml` | The API image and its host. The UI is static and goes elsewhere. |
+| `apps/api/scripts/supervise.mjs` | Runs the API plus the probe and ingest writers in one container. |
 | `README.md` | The public-facing explanation. |
 
 

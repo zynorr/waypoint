@@ -1,0 +1,47 @@
+# Fly.io configuration for the Waypoint read API and its writers.
+#
+#   fly apps create waypoint-api
+#   fly volumes create waypoint_data --size 1 --region iad
+#   fly secrets set X402_FACILITATOR_TESTNET_API_KEY=...   # optional, see README
+#   fly deploy
+#
+# The app name must match the proxy destinations in vercel.json: the web app
+# calls /v1 on its own origin and Vercel forwards it here, so the browser never
+# makes a cross-origin request and CORS never enters the picture.
+#
+# One machine, on purpose. The index is a SQLite file on the volume below, and
+# all three processes (reader, probe, ingest) must share that one file. Scaling
+# to zero would stop the writers and freeze the registry.
+
+app = "waypoint-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8080"
+  STELLAR_NETWORK = "testnet"
+  DATABASE_URL = "file:/data/waypoint.db"
+  # Only needed if the browser ever calls this host directly instead of through
+  # the Vercel proxy. Harmless to keep.
+  CORS_ORIGIN = "https://waypoint-78.vercel.app"
+  PROBE_INTERVAL_SECONDS = "300"
+  INGEST_INTERVAL_SECONDS = "900"
+
+[mounts]
+  source = "waypoint_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

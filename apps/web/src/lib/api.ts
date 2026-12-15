@@ -3,14 +3,14 @@ import {
   MOCK_REJECTED,
   MOCK_SELLERS,
   MOCK_SETTLEMENTS,
-} from "./mock-data";
+} from "./mock-data.ts";
 import {
   SNAPSHOT_RECORDED_AT,
   SNAPSHOT_REJECTED,
   SNAPSHOT_SELLERS,
   SNAPSHOT_SETTLEMENTS,
   SNAPSHOT_STATS,
-} from "./snapshot-data";
+} from "./snapshot-data.ts";
 import type {
   DevStateOverride,
   GetStatsParams,
@@ -23,15 +23,11 @@ import type {
   RejectedCandidate,
   Seller,
   Settlement,
-} from "./types";
+} from "./types.ts";
 
 function getEnvVar(key: string): string {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   return env?.[key] ?? "";
-}
-
-export function getApiBaseUrl(): string {
-  return getEnvVar("VITE_API_URL").replace(/\/+$/, "");
 }
 
 export function getStateOverride(): DevStateOverride | null {
@@ -54,27 +50,99 @@ export function getStateOverride(): DevStateOverride | null {
 
 export type DataSource = "api" | "snapshot" | "mock";
 
-/**
- * Three data sources, in order of preference.
- *
- *  - `api`      a running read API (VITE_API_URL set, or `?mock=0`)
- *  - `mock`     invented sample records, for exercising UI states (`?mock=1`)
- *  - `snapshot` the real index, recorded at build time
- *
- * A static host cannot run the API, so a deployed build lands on `snapshot` — real
- * chain data, frozen, and labelled as such in the banner. Mock is opt-in
- * precisely because it is not real.
- */
+/** What the probe at boot actually found. Drives the footer wording. */
+export type Reachability = "live" | "fallback" | "unconfigured";
+
+let source: DataSource = "snapshot";
+let reachability: Reachability = "unconfigured";
+/** Empty string means same-origin: the host proxies `/v1` to the API. */
+let apiBase = "";
+
 export function getDataSource(): DataSource {
-  if (typeof window !== "undefined") {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("mock") === "0") return "api";
-    if (params.get("mock") === "1") return "mock";
-  }
+  return source;
+}
+
+export function getReachability(): Reachability {
+  return reachability;
+}
+
+export function getApiBaseUrl(): string {
+  return apiBase;
+}
+
+/**
+ * Decide where data comes from, once, before the first render.
+ *
+ * Precedence:
+ *   1. `?mock=1` / `VITE_USE_MOCK=1` — invented data, explicitly requested
+ *   2. `?mock=0` / `VITE_USE_MOCK=0` — live API, and surface failures instead of
+ *      falling back (this is the dev-stack and test path)
+ *   3. `VITE_API_URL` — that API directly (dev, or a cross-origin deployment)
+ *   4. otherwise — probe same-origin `/v1/stats`
+ *
+ * Step 4 is what lets one bundle serve both a static-only host and a host that
+ * proxies to a real API, with no rebuild. It validates a **JSON body**, not a
+ * status code: a static host's SPA rewrite answers any unknown path with
+ * `index.html` and a 200, so a status check would confidently call that "live"
+ * and then fail on the first real request.
+ *
+ * When the probe finds nothing, the UI keeps working from the recorded snapshot
+ * and the footer says so. A deployment degrades; it does not break.
+ */
+export async function initDataSource(): Promise<void> {
+  const params = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+  const requested = params?.get("mock") ?? "";
   const flag = getEnvVar("VITE_USE_MOCK");
-  if (flag === "0") return "api";
-  if (flag === "1") return "mock";
-  return getApiBaseUrl() === "" ? "snapshot" : "api";
+
+  if (requested === "1" || flag === "1") {
+    source = "mock";
+    reachability = "unconfigured";
+    return;
+  }
+
+  const forcedApi = requested === "0" || flag === "0";
+  const configured = getEnvVar("VITE_API_URL").replace(/\/+$/, "");
+
+  if (configured !== "") {
+    // An explicit URL is a promise that something is there. Do not silently fall
+    // back from it: a developer who set this needs to see the failure.
+    apiBase = configured;
+    source = "api";
+    reachability = "live";
+    return;
+  }
+
+  if (forcedApi) {
+    source = "api";
+    reachability = "live";
+    return;
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2500);
+      const res = await fetch("/v1/stats?network=stellar:testnet&window=24h", {
+        signal: controller.signal,
+        cache: "no-store",
+        headers: { accept: "application/json" },
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const body = (await res.json()) as { settlements?: unknown };
+        if (typeof body.settlements === "number") {
+          source = "api";
+          reachability = "live";
+          return;
+        }
+      }
+    } catch {
+      // Unreachable, timed out, or not JSON. Fall through to the snapshot.
+    }
+  }
+
+  source = "snapshot";
+  reachability = "fallback";
 }
 
 /** True whenever data is not coming from a live API. Drives the banner. */
@@ -118,11 +186,10 @@ export function getOurPayer(): string {
 }
 
 async function fetchJson<T>(path: string, query?: Record<string, string | undefined>): Promise<T> {
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) {
-    throw new Error("Waypoint API URL is not configured (VITE_API_URL).");
-  }
-  const url = new URL(`${baseUrl}${path}`);
+  // An empty base means same-origin: the deployment proxies `/v1` to the API, so
+  // the browser never needs a cross-origin request (and therefore never needs
+  // CORS). An absolute base is used as-is.
+  const url = new URL(`${getApiBaseUrl()}${path}`, window.location.origin);
   if (query) {
     for (const [k, v] of Object.entries(query)) {
       if (v !== undefined && v !== "") {

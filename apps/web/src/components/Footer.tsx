@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUp, Compass, Github } from "lucide-react";
+import { getDataSource } from "../lib/api";
 import { SNAPSHOT_RECORDED_AT } from "../lib/snapshot-data";
 import { Link } from "../lib/router";
 import { ExternalLink } from "./ExternalLink";
@@ -10,6 +11,16 @@ export function Footer() {
   };
 
   const snapshotLabel = `${SNAPSHOT_RECORDED_AT.slice(0, 16).replace("T", " ")} UTC`;
+  // Name the source the page is actually reading. A "live" claim backed by a
+  // frozen file would be the one dishonest sentence on the site, and calling
+  // invented records a "snapshot" would be the same mistake in reverse.
+  const source = getDataSource();
+  const sourceLine =
+    source === "api"
+      ? "Live index — served by the Waypoint API."
+      : source === "mock"
+        ? "Development data — invented records, not real settlements."
+        : `Index snapshot recorded ${snapshotLabel}.`;
 
   return (
     <footer className="mt-20 border-t border-[var(--border)] bg-[var(--surface)]/55 pt-14 pb-10">
@@ -68,7 +79,7 @@ export function Footer() {
         </div>
 
         <p className="mt-5 text-[13px] text-[var(--text-muted)]">
-          Probe-verified x402 seller registry &amp; on-chain settlement attribution. Built for Stellar Hacks: Full Orbit · Index snapshot recorded {snapshotLabel}.
+          Probe-verified x402 seller registry &amp; on-chain settlement attribution. Built for Stellar Hacks: Full Orbit · {sourceLine}
         </p>
 
         {/* Oversized translucent Avero-style brand wordmark */}
