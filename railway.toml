@@ -1,0 +1,29 @@
+# Railway service configuration for the Waypoint API and its writers.
+#
+# Railway reads this on deploy and merges it over the dashboard settings for that
+# deployment only. Note: Railway documents config-as-code as deprecated in favour
+# of Infrastructure as Code (this format keeps working until 2027-01-01). Only the
+# values below live here; everything else is dashboard configuration.
+#
+# What is *not* here, because Railway cannot express it:
+#   - the volume (dashboard → service → New Volume, mount path /data)
+#   - the public domain (dashboard → Settings → Networking → Generate Domain)
+#   - secrets (dashboard → Variables; never commit them)
+
+[build]
+# The repo has one Dockerfile at the root. Railway builds with a Dockerfile
+# automatically when it finds one; naming it here makes the intent explicit.
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+# Do not rebuild the API when only the UI changes: the UI is served by Vercel.
+watchPatterns = ["apps/api/**", "packages/core/**", "Dockerfile", ".dockerignore"]
+
+[deploy]
+# The API serves /health, so a bad deploy is caught before traffic moves.
+healthcheckPath = "/health"
+healthcheckTimeout = 300
+# Always restart: this process runs the probe and ingest writers, and a stopped
+# container means a frozen index, not just a down site.
+restartPolicyType = "ALWAYS"
+# Give the workers a moment to close SQLite on redeploy (string, per the schema).
+drainingSeconds = "20"

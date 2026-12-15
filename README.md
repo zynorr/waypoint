@@ -324,7 +324,7 @@ belongs on a CDN. The API is a long-lived process with a writable database, so i
 needs a machine with a disk.
 
 ```
-Browser ──► Vercel (static bundle + /v1 proxy) ──► Fly.io (API + SQLite volume)
+Browser ──► Vercel (static bundle + /v1 proxy) ──► Railway (API + volume)
 ```
 
 The browser only ever calls its own origin. `vercel.json` forwards `/v1/*` and
@@ -338,19 +338,40 @@ Import the repository, leave **Root Directory** at the root, change nothing. The
 build emits to both `apps/web/dist` and the repository root's `dist`, so the
 deployment works whichever root Vercel resolves.
 
-Then point `/v1` at your API: replace `waypoint-api.fly.dev` in
-[`vercel.json`](vercel.json) with your Fly app's hostname and redeploy.
+Then point `/v1` at your API: replace the placeholder host in
+[`vercel.json`](vercel.json) (and [`apps/web/vercel.json`](apps/web/vercel.json))
+with your Railway domain and redeploy.
 
-### The API (Fly.io)
+### The API (Railway)
 
-```bash
-fly apps create waypoint-api
-fly volumes create waypoint_data --size 1 --region iad
-fly secrets set X402_FACILITATOR_TESTNET_API_KEY=...   # optional; see below
-fly deploy
-```
+Railway connects to GitHub directly — **New Project → Deploy from a GitHub repo →
+`zynorr/waypoint`** — builds the [`Dockerfile`](Dockerfile), and redeploys on every
+push. No token to create and no CLI required.
 
-[`Dockerfile`](Dockerfile) builds one image with three processes
+Three things the repository cannot configure for you, all in the dashboard:
+
+1. **Volume.** Service → **New Volume**, mount path **`/data`**. Without it the
+   index is written to the container filesystem and disappears on every redeploy.
+   Volumes are attached at runtime only, and mounted read/write as root.
+2. **Variables.** `DATABASE_URL=file:/data/waypoint.db` (the Dockerfile sets it,
+   but spelling it out survives Dockerfile edits) and `STELLAR_NETWORK=testnet`.
+   Optional: `X402_FACILITATOR_TESTNET_API_KEY`, `PROBE_INTERVAL_SECONDS`,
+   `INGEST_INTERVAL_SECONDS`.
+3. **Settings → Networking → Generate Domain.** That hostname goes into
+   `vercel.json`.
+
+[`railway.toml`](railway.toml) carries what would otherwise be dashboard-only:
+the Dockerfile path, a `/health` check, `restartPolicyType = "ALWAYS"` — a stopped
+container freezes the index, which is worse than a down site — and a 20-second
+drain so SQLite closes cleanly on redeploy. Railway marks config-as-code
+deprecated in favour of Infrastructure as Code; this file keeps working until
+2027-01-01, and every value in it has a dashboard equivalent.
+
+**One replica, one region, on purpose.** All three processes share one SQLite
+file, and SQLite allows a single writer. A second replica would give you two
+writers and two divergent indexes.
+
+The image runs three processes
 ([`apps/api/scripts/supervise.mjs`](apps/api/scripts/supervise.mjs)):
 
 | Process | Cadence | Job |
@@ -358,11 +379,6 @@ fly deploy
 | `api` | always on | serve `/v1/*` from `waypoint.db` |
 | `probe` | every `PROBE_INTERVAL_SECONDS` (300) | re-verify sellers, accumulate uptime, decay status |
 | `ingest` | every `INGEST_INTERVAL_SECONDS` (900) | attribute new settlements, link them to sellers |
-
-One machine on purpose: all three processes share the same SQLite file on the
-volume mounted at `/data`, and SQLite gives you one writer at a time. Scaling to
-zero would stop the writers and freeze the registry, which is why
-`auto_stop_machines` is off in [`fly.toml`](fly.toml).
 
 ### How the UI decides what to show
 
