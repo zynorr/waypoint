@@ -281,7 +281,7 @@ async function main(): Promise<void> {
     if (spec.apiKeyEnv !== undefined && apiKey === "") {
       console.warn(
         `[ingest] skipping ${spec.name}: ${spec.apiKeyEnv} is not set ` +
-          `(testnet keys: curl -X POST https://channels.openzeppelin.com/testnet/gen)`,
+          `(testnet keys: curl https://channels.openzeppelin.com/testnet/gen)`,
       );
       continue;
     }

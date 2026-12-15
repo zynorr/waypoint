@@ -72,7 +72,7 @@ export async function discoverSigners(
   if (response.status === 401) {
     throw new SignerDiscoveryError(
       `${cfg.name}: /supported returned 401 Unauthorized. An API key is required. ` +
-        `Testnet keys need no authentication: curl -X POST https://channels.openzeppelin.com/testnet/gen`,
+        `Testnet keys need no authentication: curl https://channels.openzeppelin.com/testnet/gen`,
       source,
     );
   }

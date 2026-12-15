@@ -302,7 +302,8 @@ missing variable, and continues with the public one — so a fresh clone still
 attributes real settlements. Testnet keys are free and need no authentication:
 
 ```bash
-curl -X POST https://channels.openzeppelin.com/testnet/gen
+# GET, not POST: POST to this path returns a bare 401 (verified 2026-12-15)
+curl https://channels.openzeppelin.com/testnet/gen
 ```
 
 Copy `.env.example` to `.env` and set `X402_FACILITATOR_TESTNET_API_KEY` to

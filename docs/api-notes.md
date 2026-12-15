@@ -253,3 +253,23 @@ needs a POST path plus a per-tool argument schema — not a guess.
 
 
 
+## 8. Facilitator key endpoint: GET, not POST
+
+Reading `/supported` on the OpenZeppelin facilitator requires a bearer token. The
+token is free and needs no authentication, but the **method matters**:
+
+```
+GET  https://channels.openzeppelin.com/testnet/gen   -> 201 {"apiKey":"..."}
+POST https://channels.openzeppelin.com/testnet/gen   -> 401, empty body
+```
+
+Verified 2026-12-15. Earlier examples here used `curl -X POST`, copied from a doc
+snippet; that now fails with a bare 401 that says nothing about the method. A plain
+`curl <url>` uses GET and works.
+
+The key is disposable: request another with the same GET. It grants no funds — it
+only unlocks the signer list that attribution starts from. Note that this
+facilitator publishes a **single** signer, and that signer is the fee account that
+also sponsors unrelated applications, which is where the `current_seed` false
+positives in the rejected ledger come from.
+
