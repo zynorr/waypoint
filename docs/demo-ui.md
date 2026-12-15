@@ -21,7 +21,7 @@ rendered from are committed beside this file, so every line can be checked.
 | 6 | The buyer | `term-pay.txt` | Our own payment: `fee635872ee0…`, HTTP 200, `{"temperature":21}` |
 | 7 | The ledger | `/settlements` | 4 attributed settlements, one marked `OURS` |
 | 8 | What it refuses to count | `/settlements` → Rejected | 25 rejections with reasons, 20 of them the same heartbeat |
-| 9 | Verification | `term-tests.txt` | 85 tests, 5 typechecks, CI that fails on fabricated fixtures |
+| 9 | Verification | `term-tests.txt` | 85 tests at recording time (the suite is 90 now), 5 typechecks, CI that fails on fabricated fixtures |
 
 ## Narration
 
