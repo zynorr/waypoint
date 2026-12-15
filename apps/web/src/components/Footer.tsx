@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUp, Compass, Github } from "lucide-react";
+import { SNAPSHOT_RECORDED_AT } from "../lib/snapshot-data";
 import { Link } from "../lib/router";
 import { ExternalLink } from "./ExternalLink";
 
@@ -7,6 +8,8 @@ export function Footer() {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const snapshotLabel = `${SNAPSHOT_RECORDED_AT.slice(0, 16).replace("T", " ")} UTC`;
 
   return (
     <footer className="mt-20 border-t border-[var(--border)] bg-[var(--surface)]/55 pt-14 pb-10">
@@ -44,7 +47,7 @@ export function Footer() {
 
           <div className="flex items-center gap-2.5">
             <a
-              href="https://github.com/stellar-waypoint/waypoint"
+              href="https://github.com/zynorr/waypoint"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Waypoint on GitHub"
@@ -65,7 +68,7 @@ export function Footer() {
         </div>
 
         <p className="mt-5 text-[13px] text-[var(--text-muted)]">
-          Probe-verified x402 seller registry &amp; on-chain settlement attribution. Built for Stellar Hacks: Full Orbit · Data read from Stellar testnet and mainnet.
+          Probe-verified x402 seller registry &amp; on-chain settlement attribution. Built for Stellar Hacks: Full Orbit · Index snapshot recorded {snapshotLabel}.
         </p>
 
         {/* Oversized translucent Avero-style brand wordmark */}

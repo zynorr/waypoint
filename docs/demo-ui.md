@@ -37,8 +37,9 @@ does between scenes.
 ## What it deliberately does not show
 
 The **live API**. There isn't one on this host: a static deployment serves the
-recorded index, and the banner says so — *Recorded index · 2026-12-15 11:34 UTC ·
-not live*. The settlements are real and attributable from chain; they are simply
+recorded index, and the footer records the snapshot timestamp —
+*Index snapshot recorded 2026-12-15 11:34 UTC*. The settlements are real and
+attributable from chain; they are simply
 frozen at build time.
 
 Recording the same six scenes against a running API would require hosting

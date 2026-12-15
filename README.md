@@ -312,11 +312,12 @@ so the deployment works whether **Root Directory** is the repository root or
 That duplication is deliberate. Vercel reported `[STATIC_BUILD_NO_OUT_DIR]` while
 looking for `dist` under a project root this repository cannot see, so the build
 puts a bundle at every plausible answer instead of depending on a setting being
-ticked correctly. **No environment
-variables are required.** With none set the app renders preview data behind an
-unmissable `Development data — not real settlements` banner, which is deliberate:
-an empty registry showing error states would make a working product look broken on
-a link someone clicks.
+ticked correctly.
+
+**No environment variables are required.** With none set the deployment serves the
+**recorded index** — real chain data, frozen at build time — and the footer records
+the snapshot timestamp. Invented sample data is opt-in only (`VITE_USE_MOCK=1`),
+and only then does the `Development data — not real settlements` banner appear.
 
 To point a deployment at a live index, set these as **build-time** variables (Vite
 inlines `VITE_*` during the build, so a change needs a redeploy):
