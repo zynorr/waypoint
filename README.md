@@ -291,16 +291,20 @@ safe to run offline and in CI.
 
 ## Deploy
 
-The web UI deploys to Vercel from this repository with no settings changed:
+The web UI deploys to Vercel from this repository with no project settings
+changed. Leave **Root Directory** at the repository root and import:
 
 ```
 installCommand    npm ci
 buildCommand      npm run build --workspace @waypoint/web
-outputDirectory   apps/web/dist
+outputDirectory   dist
 rewrites          /((?!assets/).*) -> /index.html
 ```
 
-Leave **Root Directory** at the repository root and import. **No environment
+The Vite build is configured to emit to the repository root rather than to
+`apps/web/dist`, so the output satisfies the default a static host expects without
+a Root Directory override — which is also what npm workspaces want, since `npm ci`
+has to run at the workspace root. **No environment
 variables are required.** With none set the app renders preview data behind an
 unmissable `Development data — not real settlements` banner, which is deliberate:
 an empty registry showing error states would make a working product look broken on
