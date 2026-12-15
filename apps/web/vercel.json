@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/v1/:path*",
-      "destination": "https://REPLACE-ME.up.railway.app/v1/:path*"
+      "destination": "https://waypointapi-production.up.railway.app/v1/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://REPLACE-ME.up.railway.app/health"
+      "destination": "https://waypointapi-production.up.railway.app/health"
     },
     {
       "source": "/((?!assets/).*)",
