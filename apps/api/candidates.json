@@ -36,18 +36,6 @@
       "listedPayTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP"
     },
     {
-      "id": "demo-rail402-dev-weather",
-      "name": "Rail402 Demo Weather",
-      "description": "Current weather for a city",
-      "endpoint": "https://demo.rail402.dev/weather",
-      "category": "weather",
-      "network": "stellar:testnet",
-      "origin": "bazaar",
-      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-12-06T19:22:55.512Z, payTo GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP, amount 10000",
-      "listedAmount": "10000",
-      "listedPayTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP"
-    },
-    {
       "id": "pmll-x402-seller-vercel-app-mcp",
       "name": "pmll-x402-seller.vercel.app/mcp",
       "description": "Walk outward from a node; returns reachable neighbours scored by decay and depth.",

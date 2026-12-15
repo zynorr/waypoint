@@ -102,18 +102,25 @@ a live facilitator's *published* signer, so a fee-account filter counts it. Its
 inner operation invokes `current_seed` on a contract that is not a token. Waypoint
 records it as rejected, and the test suite keeps it that way.
 
-**A catalog is not a registry.** Rail402's Bazaar listed 7 testnet resources.
-Probing them produced **2 verified, 4 pending, 1 unreachable**:
+**A catalog is not a registry.** Rail402's Bazaar listed 7 testnet resources; one
+repeated an endpoint already tracked (same host and path, different query string),
+so 6 candidates remained. Probing those six — one run, 2026-12-15 — produced
+**1 verified, 4 pending, 1 unreachable**:
 
 | Outcome | Detail |
 |---|---|
-| 2 verified | `demo.rail402.dev/weather`, `try-cli-jukj.onrender.com/fortune` — the only two that answered `402` |
+| 1 verified | `try-cli-jukj.onrender.com/fortune` — the only catalog entry that answered `402` |
 | 4 pending | four MCP endpoints. `initialize`, `tools/list` **and** `tools/call` all return `200`; they are advertised as x402 resources but are **not gated at all** |
-| 1 unreachable | a Render free-tier instance that did not wake inside the probe timeout. It verified on a later attempt — which is why status is derived from probe history rather than asserted once |
+| 1 unreachable | a Render free-tier instance that did not wake inside the probe timeout |
 
-`apps/api/candidates.json` keeps all nine candidates. Only the endpoints that
-answered `402` appear in the registry, and two of those resolved to the same
-payout address, so they collapse into one listing.
+Those two last rows are the same failure wearing different clothes: a Render
+instance that is asleep times out, and one that has woken by the next run returns
+`404` for the advertised path. Expect entries to move between `pending` and
+`unreachable` across runs; the probe records what each attempt actually saw.
+
+The two hand-added sellers (`demo.rail402.dev/weather?city=Istanbul`,
+`paid-price-api.vercel.app/price/xlm`) were verified the same way. In total:
+**eight candidates, three verified sellers.**
 
 ---
 
@@ -249,11 +256,12 @@ attempt, and the last known price survives a blip. A temporary failure does not
 delist a working seller or wipe its terms.
 
 **Unlisted candidates stay visible to the probe and invisible to the registry.**
-Nine candidates exist; three payout addresses are listed. The rest are recorded
+Eight candidates exist; three payout addresses are listed. The rest are recorded
 with the reason they failed, because "why isn't this listed" is a real question
-and deleting the answer would be a form of lying. A tenth state matters too: two
-catalog entries resolved to the same payout address, so they collapse into one
-listing — otherwise one seller would occupy two cards and inflate the count.
+and deleting the answer would be a form of lying. Two further rules keep the
+count honest: a catalog import never overrides a hand-verified entry for the same
+resource, and two entries that resolve to the same payout address collapse into
+one listing — otherwise one seller would occupy two cards.
 
 **One predicate, tested against reality.** `attributeTransaction` is a pure
 function over an observed transaction. Its fixtures are real chain data, including
@@ -275,25 +283,33 @@ npm run verify       # typecheck all five packages + 90 tests
 ```
 
 A fresh clone has an **empty index**, so the UI shows its honest empty states. Fill
-it, or start the stack with a worker:
+it in this order — probe first, then ingest:
 
 ```bash
-npm run ingest --workspace @waypoint/api   # attribute settlements from chain
 npm run probe  --workspace @waypoint/api   # verify apps/api/candidates.json
+npm run ingest --workspace @waypoint/api   # attribute settlements from chain
 
 npm run dev -- --worker                    # API + UI + a probing worker
 ```
 
-`ingest` needs a facilitator API key, because signer discovery reads
-`/supported`. Testnet keys are free and need no authentication:
+The order matters: `ingest` links each settlement to a seller **by payout
+address**, so the sellers must exist first. Running it the other way still stores
+real settlements, but they stay `unattributed` until the next ingest run.
+
+One facilitator requires a bearer token to read `/supported`; the other publishes
+it publicly. Without a token, `ingest` **skips that facilitator**, names the
+missing variable, and continues with the public one — so a fresh clone still
+attributes real settlements. Testnet keys are free and need no authentication:
 
 ```bash
 curl -X POST https://channels.openzeppelin.com/testnet/gen
 ```
 
-Copy `.env.example` to `.env` and set `X402_FACILITATOR_TESTNET_API_KEY`. Without
-it, `ingest` says exactly what is missing and exits instead of attributing nothing
-and looking healthy.
+Copy `.env.example` to `.env` and set `X402_FACILITATOR_TESTNET_API_KEY` to
+include it. With the key the index is larger — most of the 25 rejections in the
+committed snapshot come from that facilitator's signers. `ingest` exits
+non-zero only when **no** facilitator could be queried at all, because then
+nothing can be attributed and exiting loudly beats reporting an empty success.
 
 Nothing in the test suite touches the network — every test uses a stub fetch, an
 in-memory SQLite database, or an ephemeral local HTTP server — so `npm test` is
@@ -381,7 +397,7 @@ Stated here rather than discovered by a reader:
   reason code that claims to have performed one. Closing that gap needs an RPC
   verifier that decodes the transaction meta.
 - **The registry only lists what could be reached and probed.** Three sellers,
-  three payout addresses, from nine candidates. It is not exhaustive and does not
+  three payout addresses, from eight candidates. It is not exhaustive and does not
   claim to be.
 - **The probe issues `GET` only.** The four MCP endpoints in the Bazaar answer
   `200` to every call and are not x402-gated, so they stay `pending`. A future
@@ -390,8 +406,10 @@ Stated here rather than discovered by a reader:
 - **Settlements join to sellers by payout address.** Unmatched payments are stored
   with `sellerId: null` and rendered `unattributed` — a real and common outcome,
   not an error.
-- **Testnet only, so far.** The index holds 7 settlements and 25 rejections. The
-  mainnet path exists in the code (`--network mainnet`) but has not been run here.
+- **Testnet only, so far.** The committed snapshot holds 7 settlements and 25
+  rejections; the rejections mostly come from the facilitator that needs a token,
+  so a key-less run finds fewer. The mainnet path exists in the code
+  (`--network mainnet`) but has not been run here.
 - **MPP sessions are out of scope.** This indexes x402 only.
 
 ---

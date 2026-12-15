@@ -129,6 +129,34 @@ const existing = existsSync(file)
   : {};
 const kept = (existing.candidates ?? []).filter((candidate) => candidate["origin"] !== "bazaar");
 
+/**
+ * Identity of a resource for de-duplication: scheme-less host + path.
+ *
+ * A catalog can list the same endpoint as both `/weather` and
+ * `/weather?city=Istanbul`. Those are one resource with an example parameter, not
+ * two sellers — and since they resolve to the same `payTo`, listing both put one
+ * seller on two cards. Query strings are therefore ignored here.
+ */
+function resourceKey(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return url.toLowerCase();
+  }
+}
+
+// A hand-verified entry wins over a catalog import for the same resource, and a
+// catalog entry that repeats another catalog entry is dropped.
+const curated = new Set(kept.map((candidate) => resourceKey(String(candidate["endpoint"] ?? ""))));
+const seenResource = new Set<string>();
+const seededUnique = seeded.filter((candidate) => {
+  const key = resourceKey(candidate.endpoint);
+  if (curated.has(key) || seenResource.has(key)) return false;
+  seenResource.add(key);
+  return true;
+});
+
 const merged = {
   _note:
     "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. Entries with origin:bazaar were imported from Rail402's discovery API and carry the listing metadata they were derived from; entries without it were added by hand after a human saw them answer 402. Add nothing here that has not answered 402 or been published by a catalog.",
@@ -142,12 +170,13 @@ const merged = {
     origin: "bazaar (imported) or omitted (hand-verified)",
     source: "where this URL was found",
   },
-  candidates: [...kept, ...seeded].sort((a, b) =>
+  candidates: [...kept, ...seededUnique].sort((a, b) =>
     String(a["id"]).localeCompare(String(b["id"])),
   ),
 };
 
 writeFileSync(file, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
 console.log(
-  `[seed] wrote ${seeded.length} bazaar candidate(s); ${kept.length} hand-verified kept`,
+  `[seed] wrote ${seededUnique.length} bazaar candidate(s) ` +
+    `(${seeded.length - seededUnique.length} duplicate(s) dropped); ${kept.length} hand-verified kept`,
 );
