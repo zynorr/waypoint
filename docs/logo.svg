@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Waypoint">
+  <title>Waypoint</title>
+
+  <!-- The same mark as the favicon in apps/web/index.html, drawn at 1024 so the
+       browser tab, the README and any avatar agree. The accent is the UI's own
+       indigo (#4143F6); no invented brand colour. -->
+
+  <!-- Rounded tile: a logo has to survive being a 32px avatar on a white page,
+       so it carries its own background. -->
+  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="#4143F6"/>
+
+  <!-- The waypoint: a pin with a hole in it, so it reads as a point you arrive
+       at rather than a generic map marker. -->
+  <path d="M512 208 L752 608 L512 816 L272 608 Z" fill="#F5F6FA"/>
+  <circle cx="512" cy="496" r="74" fill="#4143F6"/>
+</svg>

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="104" alt="Waypoint logo: a white waypoint pin with a hole, on an indigo tile"></p>
+
 # Waypoint
 
 **Agents can pay. They can't shop.**
@@ -556,6 +558,7 @@ Stated here rather than discovered by a reader:
 | [`docs/api-notes.md`](docs/api-notes.md) | Verified API behaviour: event retention, fields that return something other than what they are named, and the traps that cost real debugging time. |
 | [`docs/demo-ui.md`](docs/demo-ui.md) | The narrated walkthrough scene by scene, plus what the recording deliberately does not claim. |
 | [`docs/demo/`](docs/demo) | Demo script, recorder, and the terminal transcripts the video was cut from. |
+| [`docs/logo.svg`](docs/logo.svg) | The logo, as vector source. `docs/logo.png` and the deployment's `logo.png` are renders of it (headless Chrome, 1024px and 512px), so the browser tab, the README and any avatar use one mark. |
 | [`fixtures/`](fixtures) | Recorded chain data. Every file carries `_source` and `_recordedAt` and can be re-fetched. |
 | [`AGENTS.md`](AGENTS.md) | Conventions, including the non-negotiables: no invented data, the false positive stays rejected, signers are never hardcoded. |
 
