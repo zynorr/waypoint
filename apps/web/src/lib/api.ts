@@ -106,8 +106,15 @@ function localStats(network: Network, win: NetworkStats["window"]): NetworkStats
  * repo really paid a seller â€” rather than trusting a sentence in the README.
  * Absent configuration simply means no rows are marked.
  */
+const DEFAULT_OUR_PAYER = "GAH5F3I565PTXBAZXMBNUWXWAGGPLXPPL3NPI2XP3FN25P6AUF3D462S";
+
 export function getOurPayer(): string {
-  return getEnvVar("VITE_WAYPOINT_PAYER").trim();
+  // The default is this repository's buyer (apps/buyer). It is public data: it
+  // appears in the README's Evidence section, and on chain in the settlement it
+  // made. Baking it in means a deployment shows the badge with no configuration.
+  // VITE_WAYPOINT_PAYER still overrides it, for a different payer.
+  const configured = getEnvVar("VITE_WAYPOINT_PAYER").trim();
+  return configured === "" ? DEFAULT_OUR_PAYER : configured;
 }
 
 async function fetchJson<T>(path: string, query?: Record<string, string | undefined>): Promise<T> {

@@ -321,7 +321,7 @@ inlines `VITE_*` during the build, so a change needs a redeploy):
 |---|---|
 | `VITE_API_URL` | Absolute URL of a running read API. Setting it leaves preview mode. |
 | `VITE_USE_MOCK` | `1` forces preview data, `0` requires the API. |
-| `VITE_WAYPOINT_PAYER` | Address marked `OURS` in the ledger. |
+| `VITE_WAYPOINT_PAYER` | Overrides which payer address is marked `OURS`. The default is this repository's buyer, so the badge works with no configuration. |
 
 **The API is not deployed there, on purpose.** It is a long-lived `node:http`
 process; its state is `node:sqlite` on disk, and serverless filesystems are
