@@ -65,3 +65,6 @@ apps/api/probe.err
 
 # local scratch — never part of the product
 _research/
+
+# vercel cli local state
+.vercel/

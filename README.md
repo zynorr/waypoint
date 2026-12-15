@@ -150,6 +150,51 @@ curl -X POST https://channels.openzeppelin.com/testnet/gen
 
 ---
 
+## Deploy
+
+`vercel.json` at the repository root makes this importable without touching any
+settings — leave **Root Directory** at the repository root and let the config do
+the work:
+
+```
+installCommand   npm ci
+buildCommand     npm run build --workspace @waypoint/web
+outputDirectory  apps/web/dist
+rewrites         /* -> /index.html   (the app routes client-side)
+```
+
+**Import it and deploy. No environment variables are required.** With none set,
+the app runs in preview mode: every screen renders from
+`apps/web/src/lib/mock-data.ts` behind an unmissable `Development data — not real
+settlements` banner. That is deliberate for a shareable link — an empty registry
+showing error states would misrepresent a working product as a broken one.
+
+To point a deployment at a live index instead, set these as **build-time** env
+vars (Vite inlines `VITE_*` during the build, so changing them requires a
+redeploy):
+
+| Variable | Effect |
+|---|---|
+| `VITE_API_URL` | Absolute URL of a running read API. Setting it disables preview mode. |
+| `VITE_USE_MOCK` | `1` forces preview mode, `0` requires the API. |
+| `VITE_WAYPOINT_PAYER` | Address marked `OURS` in the ledger. |
+
+### Why the API is not deployed here
+
+The web app is a static bundle and deploys anywhere. The read API is not:
+
+- it is a long-lived `node:http` process, and Vercel functions are per-request
+- it keeps state in `node:sqlite`, and the serverless filesystem is read-only
+  apart from `/tmp`
+- `apps/api` also runs the ingest and probe workers, which need a scheduler
+
+So this deployment is the **UI only**. To show real settlements, run the API
+somewhere with a disk (`npm start --workspace @waypoint/api`), fill it with
+`ingest` and `probe`, and point `VITE_API_URL` at it. That is a smaller lie than
+pretending a stateless function can host a ledger.
+
+---
+
 ## Layout
 
 ```
