@@ -10,12 +10,5 @@ export default defineConfig(() => ({
       "@": path.resolve(import.meta.dirname, "."),
     },
   },
-  build: {
-    // Emit to the repository root so a static host that defaults to `dist`
-    // finds the bundle without any project-settings step. `emptyOutDir` is
-    // required because the output sits outside this package's root.
-    outDir: path.resolve(import.meta.dirname, "../../dist"),
-    emptyOutDir: true,
-  },
 }));
 

@@ -301,10 +301,14 @@ outputDirectory   dist
 rewrites          /((?!assets/).*) -> /index.html
 ```
 
-The Vite build is configured to emit to the repository root rather than to
-`apps/web/dist`, so the output satisfies the default a static host expects without
-a Root Directory override — which is also what npm workspaces want, since `npm ci`
-has to run at the workspace root. **No environment
+The web build emits to **both** `apps/web/dist` and the repository root's `dist`,
+so the deployment works whether **Root Directory** is the repository root or
+`apps/web`. Nothing else changes.
+
+That duplication is deliberate. Vercel reported `[STATIC_BUILD_NO_OUT_DIR]` while
+looking for `dist` under a project root this repository cannot see, so the build
+puts a bundle at every plausible answer instead of depending on a setting being
+ticked correctly. **No environment
 variables are required.** With none set the app renders preview data behind an
 unmissable `Development data — not real settlements` banner, which is deliberate:
 an empty registry showing error states would make a working product look broken on
