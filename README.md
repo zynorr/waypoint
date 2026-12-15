@@ -33,6 +33,10 @@ can wait.
 3. **`npm run dev`** — the whole stack on two ports. No build step, no database
    to provision.
 
+A 28-second walkthrough of the live deployment, scene by scene, is in
+[`docs/demo-ui.md`](docs/demo-ui.md): the registry, a real 402 challenge, the
+ledger with the payment this repo made, and the rejected tab.
+
 ---
 
 ## The problem

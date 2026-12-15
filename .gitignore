@@ -68,3 +68,7 @@ _research/
 
 # vercel cli local state
 .vercel/
+
+# demo capture intermediates (the encoded video is committed)
+docs/demo/frames/
+docs/demo/*.mjpeg
