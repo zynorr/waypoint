@@ -1,0 +1,8 @@
+tx        f99a5c122a59608e9221b5f0…
+fee       GCNJB6V5YIODDSSCWXZ2VOKMRPRVZ2V723RRQS6STXE6NWTGVOJY35CN
+signer?   true  ← published facilitator signer
+feeBump   true
+
+RESULT    rejected
+reason    inner_op_not_transfer
+detail    invoked current_seed on CAKVUHDKKEG6SYUAVMQMDRMUGCNQJS74BP45NNYS7Y2TTYUMYFSLA7EU, not transfer on an allowlisted token

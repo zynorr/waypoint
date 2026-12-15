@@ -33,9 +33,11 @@ can wait.
 3. **`npm run dev`** — the whole stack on two ports. No build step, no database
    to provision.
 
-A 28-second walkthrough of the live deployment, scene by scene, is in
-[`docs/demo-ui.md`](docs/demo-ui.md): the registry, a real 402 challenge, the
-ledger with the payment this repo made, and the rejected tab.
+A 3-minute narrated walkthrough of the live deployment is in
+[`docs/demo/waypoint-demo.mp4`](docs/demo/waypoint-demo.mp4), scene by scene in
+[`docs/demo-ui.md`](docs/demo-ui.md). It includes three real terminal scenes —
+the live 402 challenge, the predicate rejecting the false positive, and the
+buyer's own payment — alongside the registry, the ledger, and the rejected tab.
 
 ---
 

@@ -1,0 +1,16 @@
+$ curl -i "https://demo.rail402.dev/weather?city=Istanbul"
+
+HTTP/2 402
+content-type: application/json
+payment-required: eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJQYXltZW50IHJlcXVpcmVk...
+                  (base64-encoded challenge, carried in a header)
+
+$ echo $PAYMENT_REQUIRED | base64 -d | jq .accepts[0]
+{
+  "scheme":    "exact",
+  "network":   "stellar:testnet",
+  "amount":    "10000",        # base units = 0.001 USDC
+  "asset":     "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "payTo":     "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP",
+  "extra":     { "areFeesSponsored": true }
+}

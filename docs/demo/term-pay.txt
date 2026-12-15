@@ -1,0 +1,9 @@
+$ npm run pay --workspace @waypoint/buyer -- "https://demo.rail402.dev/weather?city=Istanbul"
+
+[pay] https://demo.rail402.dev/weather?city=Istanbul
+[pay] challenge: HTTP 402
+[pay] terms: scheme=exact network=stellar:testnet amount=10000 payTo=GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP
+[pay] paying...
+[pay] result: HTTP 200 from https://demo.rail402.dev/weather?city=Istanbul
+[pay] payment-response: {"success":true,"payer":"GAH5F3I565PTXBAZXMBNUWXWAGGPLXPPL3NPI2XP3FN25P6AUF3D462S","transaction":"fee635872ee0f1558e7ed84dc0d4641fa16a586d79bc4dd7679651322a3db2c2","network":"stellar:testnet"}
+[pay] body: {"city":"Istanbul","temperature":21,"conditions":"sunny"}

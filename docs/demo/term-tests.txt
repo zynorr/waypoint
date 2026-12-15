@@ -1,0 +1,7 @@
+$ npm test
+
+
+ℹ tests 85
+ℹ suites 20
+ℹ pass 85
+ℹ fail 0
