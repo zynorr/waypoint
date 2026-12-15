@@ -112,7 +112,8 @@ Probing them produced **1 verified, 4 pending, 2 unreachable**:
 | 2 unreachable | connection timeouts |
 
 `apps/api/candidates.json` keeps all nine candidates. Only the endpoints that
-answered `402` appear in the registry.
+answered `402` appear in the registry, and two of those resolved to the same
+payout address, so they collapse into one listing.
 
 ---
 
@@ -391,7 +392,7 @@ Stated here rather than discovered by a reader:
 
 ## License
 
-MIT.
+MIT — see [LICENSE](LICENSE).
 
 
 
