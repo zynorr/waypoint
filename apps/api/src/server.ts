@@ -21,7 +21,12 @@ function env(key: string, fallback: string): string {
 const PORT = Number(env("PORT", "8787"));
 const HOST = env("HOST", "127.0.0.1");
 const DATABASE_URL = env("DATABASE_URL", "file:./waypoint.db");
-const CORS_ORIGIN = env("CORS_ORIGIN", "http://localhost:3000");
+// Comma-separated so a dev stack can be reached by both localhost and 127.0.0.1,
+// or run on a non-default port, without editing source.
+const CORS_ORIGINS = env("CORS_ORIGIN", "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter((origin) => origin.length > 0);
 
 const dbFile = DATABASE_URL.startsWith("file:")
   ? DATABASE_URL.slice("file:".length)
@@ -32,8 +37,15 @@ migrate(db);
 
 const server = createServer((req, res) => {
   // The web dev server runs on a different origin (3000 vs 8787), so every
-  // response needs CORS or the browser blocks the response body.
-  res.setHeader("Access-Control-Allow-Origin", CORS_ORIGIN);
+  // response needs CORS or the browser blocks the response body. Echo the
+  // caller's origin when it is on the allow-list, otherwise fall back to the
+  // first configured one.
+  const requestOrigin = req.headers.origin;
+  const allowOrigin =
+    requestOrigin !== undefined && CORS_ORIGINS.includes(requestOrigin)
+      ? requestOrigin
+      : (CORS_ORIGINS[0] ?? "http://localhost:3000");
+  res.setHeader("Access-Control-Allow-Origin", allowOrigin);
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -73,5 +85,5 @@ const server = createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`[api] Waypoint API listening on http://${HOST}:${PORT}`);
   console.log(`[api] database ${path.resolve(process.cwd(), dbFile)}`);
-  console.log(`[api] CORS origin ${CORS_ORIGIN}`);
+  console.log(`[api] CORS origins ${CORS_ORIGINS.join(", ")}`);
 });

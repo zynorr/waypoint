@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 
 import { toDecimalString } from "@waypoint/core";
+import { deriveStatus } from "./status.ts";
 import type {
   Asset,
   Network,
@@ -239,6 +240,63 @@ interface SellerAggregate {
   volumeByAsset: Array<{ asset: Asset; amount: string }>;
 }
 
+interface SellerStatusInfo {
+  status: Seller["status"];
+  /** Has this seller ever produced a usable 402 challenge? */
+  everOk: boolean;
+}
+
+/**
+ * Status is a function of *time*, so it is computed when read, not when written.
+ *
+ * If it were stored at probe time, a worker that stopped would leave the API
+ * serving `verified` for a seller that has been dead for days — exactly the lie
+ * the landing page promises not to tell. Deriving it here means decay happens
+ * whether or not anything is running.
+ */
+function liveStatuses(db: DatabaseSync, now: number): Map<string, SellerStatusInfo> {
+  const rows = db
+    .prepare(
+      `SELECT seller_id, probed_at, ok, http_status
+         FROM probe_results
+        ORDER BY probed_at DESC`,
+    )
+    .all() as unknown as Array<{
+    seller_id: string;
+    probed_at: string;
+    ok: number;
+    http_status: number;
+  }>;
+
+  const latest = new Map<string, { reached: boolean }>();
+  const lastOk = new Map<string, string>();
+
+  for (const row of rows) {
+    if (!latest.has(row.seller_id)) {
+      latest.set(row.seller_id, { reached: row.http_status !== 0 });
+    }
+    if (row.ok === 1 && !lastOk.has(row.seller_id)) {
+      lastOk.set(row.seller_id, row.probed_at);
+    }
+  }
+
+  const statuses = new Map<string, SellerStatusInfo>();
+  for (const sellerId of latest.keys()) {
+    const lastOkAt = lastOk.get(sellerId) ?? null;
+    statuses.set(sellerId, {
+      status: deriveStatus({
+        lastOkAt,
+        latestReached: latest.get(sellerId)?.reached ?? false,
+        everOk: lastOkAt !== null,
+        now,
+      }),
+      everOk: lastOkAt !== null,
+    });
+  }
+
+  return statuses;
+}
+
 function parseJson<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -333,7 +391,11 @@ function sellerAggregates(db: DatabaseSync, network: Network): Map<string, Selle
   return result;
 }
 
-function toSeller(row: SellerRow, aggregate: SellerAggregate | undefined): Seller {
+function toSeller(
+  row: SellerRow,
+  aggregate: SellerAggregate | undefined,
+  liveStatus: Seller["status"] | undefined,
+): Seller {
   const asset: Asset = {
     code: row.price_code,
     contract: row.price_contract,
@@ -351,7 +413,9 @@ function toSeller(row: SellerRow, aggregate: SellerAggregate | undefined): Selle
     payTo: row.pay_to,
     scheme: "exact",
     x402Version: row.x402_version,
-    status: row.status as Seller["status"],
+    // Fall back to the stored value only when this seller has no probe history
+    // at all (for instance, a row seeded by hand).
+    status: liveStatus ?? (row.status as Seller["status"]),
     latestProbe: parseJson<Seller["latestProbe"]>(row.last_probe_json, null),
     uptime: parseJson<Seller["uptime"]>(row.uptime_json, null),
     priceHistory: parseJson<Seller["priceHistory"]>(row.price_history_json, []),
@@ -414,7 +478,14 @@ export function listSellers(db: DatabaseSync, query: SellerQuery): Paged<Seller>
     .prepare(`SELECT * FROM sellers WHERE ${where.join(" AND ")} ORDER BY name ASC`)
     .all(...params) as unknown as SellerRow[];
 
-  let items = rows.map((row) => toSeller(row, aggregates.get(row.id)));
+  const statuses = liveStatuses(db, Date.now());
+  // A listing is earned by a successful probe, not by appearing in a catalog.
+  // A candidate that never produced a usable 402 challenge stays in
+  // probe_results for inspection but is not a seller, so it never reaches the
+  // registry — which is what the landing page claims.
+  let items = rows
+    .filter((row) => statuses.get(row.id)?.everOk === true)
+    .map((row) => toSeller(row, aggregates.get(row.id), statuses.get(row.id)?.status));
 
   switch (query.sort) {
     case "price_asc":
@@ -460,7 +531,12 @@ export function getSeller(db: DatabaseSync, id: string): Seller | null {
     | SellerRow
     | undefined;
   if (!row) return null;
-  return toSeller(row, sellerAggregates(db, row.network as Network).get(row.id));
+
+  // Same rule as listSellers: never-verified candidates are not sellers.
+  const info = liveStatuses(db, Date.now()).get(row.id);
+  if (info?.everOk !== true) return null;
+
+  return toSeller(row, sellerAggregates(db, row.network as Network).get(row.id), info.status);
 }
 
 export function listCategories(db: DatabaseSync, network: Network): string[] {

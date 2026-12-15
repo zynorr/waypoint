@@ -1,0 +1,19 @@
+{
+  "name": "@waypoint/buyer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pays an x402 seller on Stellar so Waypoint's 'find and pay' loop is proven, not asserted.",
+  "scripts": {
+    "keypair": "node src/keypair.ts",
+    "pay": "node src/pay.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0",
+    "@waypoint/core": "*",
+    "@x402/core": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0"
+  }
+}

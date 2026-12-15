@@ -96,6 +96,22 @@ export function migrate(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_sellers_network ON sellers (network, name);
 
+    -- Every probe attempt, so uptime is computed from observations rather than
+    -- asserted. A seller's status is derived from these rows, never stored as a
+    -- number someone typed.
+    CREATE TABLE IF NOT EXISTS probe_results (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      seller_id   TEXT    NOT NULL,
+      probed_at   TEXT    NOT NULL,
+      ok          INTEGER NOT NULL,  -- 1 = answered 402 with usable terms
+      http_status INTEGER NOT NULL,
+      latency_ms  INTEGER NOT NULL,
+      error       TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_probe_results_seller
+      ON probe_results (seller_id, probed_at DESC);
+
     -- Where each ingest run stopped, so the next one resumes instead of
     -- re-scanning the whole retention window.
     CREATE TABLE IF NOT EXISTS ingest_state (

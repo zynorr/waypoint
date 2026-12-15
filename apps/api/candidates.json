@@ -1,5 +1,5 @@
 {
-  "_note": "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. Each URL below was verified by hand on 2026-12-12 before being added; the `source` field says where it was found. The OpenZeppelin facilitator has no Bazaar (its /supported publishes no extensions), but Rail402 does — at https://testnet.rail402.dev/discovery/resources — which is where the first entry came from. Add nothing here that a human has not seen answer 402.",
+  "_note": "Candidate endpoints for the probe worker. A candidate is only listed after it answers HTTP 402 with a Stellar `exact` challenge carrying network, payTo, asset contract and amount. Entries with origin:bazaar were imported from Rail402's discovery API and carry the listing metadata they were derived from; entries without it were added by hand after a human saw them answer 402. Add nothing here that has not answered 402 or been published by a catalog.",
   "_schema": {
     "id": "stable slug, unique across networks",
     "name": "display name",
@@ -7,10 +7,58 @@
     "endpoint": "absolute https URL that is expected to answer 402",
     "category": "free text; rendered as a filter chip",
     "network": "stellar:testnet | stellar:mainnet",
-    "repoUrl": "optional",
-    "docsUrl": "optional"
+    "origin": "bazaar (imported) or omitted (hand-verified)",
+    "source": "where this URL was found"
   },
   "candidates": [
+    {
+      "id": "demo-rail402-dev-mcp",
+      "name": "demo.rail402.dev/mcp",
+      "description": "Current air quality index (AQI) for a city, overall or for one pollutant",
+      "endpoint": "https://demo.rail402.dev/mcp",
+      "category": "agent-tools",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-12-06T19:22:55.512Z, payTo GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP, amount 10000",
+      "listedAmount": "10000",
+      "listedPayTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP"
+    },
+    {
+      "id": "demo-rail402-dev-translate",
+      "name": "demo.rail402.dev/translate",
+      "description": "Translate a short text into another language",
+      "endpoint": "https://demo.rail402.dev/translate",
+      "category": "language",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-12-06T19:22:55.512Z, payTo GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP, amount 20000",
+      "listedAmount": "20000",
+      "listedPayTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP"
+    },
+    {
+      "id": "demo-rail402-dev-weather",
+      "name": "demo.rail402.dev/weather",
+      "description": "Current weather for a city",
+      "endpoint": "https://demo.rail402.dev/weather",
+      "category": "weather",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-12-06T19:22:55.512Z, payTo GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP, amount 10000",
+      "listedAmount": "10000",
+      "listedPayTo": "GBSVTVRQ4AEFRNGH2MIOOWZSAVLZKOKNKI4UAGSMBZSNRP4I3FL3ELYP"
+    },
+    {
+      "id": "pmll-x402-seller-vercel-app-mcp",
+      "name": "pmll-x402-seller.vercel.app/mcp",
+      "description": "Walk outward from a node; returns reachable neighbours scored by decay and depth.",
+      "endpoint": "https://pmll-x402-seller.vercel.app/mcp",
+      "category": "agent-tools",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-11-01T02:46:12.563Z, payTo GD5MYMXGEKV7ZZ5JLMWRKB3R2FP4SEAPH53VHN4V3SWZXSYUWDJZO2W6, amount 10000",
+      "listedAmount": "10000",
+      "listedPayTo": "GD5MYMXGEKV7ZZ5JLMWRKB3R2FP4SEAPH53VHN4V3SWZXSYUWDJZO2W6"
+    },
     {
       "id": "rail402-weather",
       "name": "Rail402 Weather",
@@ -30,6 +78,42 @@
       "network": "stellar:testnet",
       "source": "README of github.com/Bran18/paid-price-api; hand-verified on 2026-12-12 to answer 402 with an `exact` stellar:testnet challenge in a Payment-Required header.",
       "repoUrl": "https://github.com/Bran18/paid-price-api"
+    },
+    {
+      "id": "try-cli-1-onrender-com-sketch",
+      "name": "try-cli-1.onrender.com/sketch",
+      "description": "Turns a photo of a dog, cat, or other pet into a black pen-drawn line-art portrait of its head, as a print-ready single-color SVG (for wedding napkins, cards, and invitations).",
+      "endpoint": "https://try-cli-1.onrender.com/sketch",
+      "category": "media",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-10-27T12:25:26.525Z, payTo GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B, amount 2500000",
+      "listedAmount": "2500000",
+      "listedPayTo": "GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B"
+    },
+    {
+      "id": "try-cli-jukj-onrender-com-fortune",
+      "name": "try-cli-jukj.onrender.com/fortune",
+      "description": "A fortune-cookie fortune with six lucky numbers. Pick a topic (wisdom, luck, love, work, adventure) or get a random one.",
+      "endpoint": "https://try-cli-jukj.onrender.com/fortune",
+      "category": "entertainment",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-10-28T11:46:36.987Z, payTo GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B, amount 100000",
+      "listedAmount": "100000",
+      "listedPayTo": "GBCKZHYGFWRS77UVZCOGTST55OL3HHXDSAYZRKPNBQGO5DXHSCBGRL7B"
+    },
+    {
+      "id": "x402serve-bazaar-proof-217-vercel-app-weather",
+      "name": "x402serve-bazaar-proof-217.vercel.app/weather",
+      "description": "Current weather for a city (Nirium x402Serve Bazaar discovery proof, issue #217)",
+      "endpoint": "https://x402serve-bazaar-proof-217.vercel.app/weather",
+      "category": "weather",
+      "network": "stellar:testnet",
+      "origin": "bazaar",
+      "source": "Rail402 Bazaar https://testnet.rail402.dev/discovery/resources?limit=100 — listed 2026-11-07T16:19:14.518Z, payTo GB73CQ5UTUEUGR6ZSPW5T4XWMZZJAP545G2F6RH2SFL2CTR24RY2VCRK, amount 100000",
+      "listedAmount": "100000",
+      "listedPayTo": "GB73CQ5UTUEUGR6ZSPW5T4XWMZZJAP545G2F6RH2SFL2CTR24RY2VCRK"
     }
   ]
 }

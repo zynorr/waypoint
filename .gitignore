@@ -57,3 +57,11 @@ apps/api/ingest.err
 # UI verification artifacts
 .ux-evidence/
 apps/mcp/install.out
+
+# buyer payer secret — never commit
+apps/buyer/.payer.key
+apps/api/probe.out
+apps/api/probe.err
+
+# local scratch — never part of the product
+_research/

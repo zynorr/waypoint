@@ -26,9 +26,13 @@ run it with what is already on their machine.
 | `packages/core/src/attribution.ts` | The attribution predicate. The only place that decides whether a transaction is a payment. |
 | `packages/core/src/signers.ts` | Facilitator signer discovery from `/supported`. |
 | `packages/core/src/types.ts` | Wire types shared with the UI and the MCP server. |
+| `apps/api/` | Read API over `node:http` + `node:sqlite`, plus the ingest and probe workers. |
+| `apps/mcp/` | MCP server exposing the registry to agents. |
+| `apps/buyer/` | Pays a seller over x402, so the payment claim has a transaction hash. |
+| `apps/web/` | Registry, ledger and docs UI. |
 | `fixtures/` | Recorded chain data. Each file carries `_source` and `_recordedAt`. |
+| `docs/api-notes.md` | Verified API behaviour and the traps that cost real debugging time. |
 | `README.md` | The public-facing explanation. |
-| `UI-PROMPT.md` | The front-end brief, built separately. |
 
 ## Non-negotiables
 

@@ -69,20 +69,77 @@ MPP sessions are **out of scope** for now. x402 only.
 
 ---
 
-## Quick start
+## Evidence
+
+Every claim below is checkable in under a minute. Nothing here is a mock.
+
+**A real x402 purchase, made by this repo.** `apps/buyer` found `https://demo.rail402.dev/weather?city=Istanbul`
+through the registry, paid it over x402, and received data:
+
+```
+challenge : HTTP 402 · scheme=exact · stellar:testnet · amount=10000 · payTo=GBSVTVRQ…
+payment   : fee635872ee0f1558e7ed84dc0d4641fa16a586d79bc4dd7679651322a3db2c2
+payer     : GAH5F3I565PTXBAZXMBNUWXWAGGPLXPPL3NPI2XP3FN25P6AUF3D462S
+result    : HTTP 200 → {"city":"Istanbul","temperature":21,"conditions":"sunny"}
+```
+
+**The same transaction, found independently from the chain.** Running `npm run ingest` afterwards
+attributes it without any cooperation from the seller:
+
+```
+/v1/settlements → fee635872ee0…  0.001 USDC  seller=rail402-weather  from=GAH5F3I5…
+```
+
+That is the loop closed: probe → verify → pay → attribute, with the payer in the ledger being us.
+It is also the **4th distinct payer** that seller has served (`GA4QAMFR…`, `GDEBGLEH…`), so this is
+not a self-dealing artefact.
+
+**A transaction that is not a payment, and we say so.** Testnet
+`f99a5c122a59608e9221b5f066549e3c1e37bc07f707f684efbec74f0eec1303` is fee-bumped by a live
+facilitator's published signer, so a naive fee-account filter counts it. Its inner operation invokes
+`current_seed` on a non-token contract. Waypoint records it as rejected, and
+`fixtures/current-seed-false-positive.json` plus a test keep it that way.
+
+**A catalog is not a registry.** Rail402's Bazaar listed 7 testnet resources on 2026-12-12. Probing
+them produced **1 verified, 4 pending, 2 unreachable**. The four MCP endpoints are the sharpest part:
+they answer `200` to `initialize`, `tools/list` **and** `tools/call` with valid arguments — they are
+advertised as x402 resources but are not gated at all, so there is no payment challenge to find.
+`apps/api/candidates.json` keeps every candidate; only the one that answered `402` is listed.
+
+**Signers come from the facilitator, never from us.** `GET /supported` on
+`https://testnet.rail402.dev` publishes 26 accounts under a `stellar:*` wildcard; the OpenZeppelin
+facilitator publishes one under `stellar:testnet` and requires a key. Both are read at runtime.
 
 Requires **Node ≥ 22.18** (uses native TypeScript type-stripping, no build step). Uses npm workspaces deliberately — no extra package manager to install.
 
 ```bash
 npm install
-npm run typecheck
-npm test
+npm run dev        # API on :8787 and the UI on :3000, pointed at each other
+npm run verify     # typecheck all four packages + 70 tests
 ```
 
-Run only the core tests:
+`npm run dev` starts the read API and the web UI together in live mode. The index
+starts empty, so the UI shows its honest empty states until you fill it:
 
 ```bash
-npm run test:core
+npm run ingest --workspace @waypoint/api   # attribute settlements from chain
+npm run probe  --workspace @waypoint/api   # verify the endpoints in apps/api/candidates.json
+```
+
+Add `--worker` to keep probing while you develop, so sellers do not decay to
+`stale` while you watch:
+
+```bash
+npm run dev -- --worker
+```
+
+Run only one package's checks:
+
+```bash
+npm run test:core    # attribution predicate
+npm run test:api     # routes, probe, ingest-adjacent queries
+npm run test:mcp     # MCP tool behaviour
+npm run test:web     # formatting and mock-data guards
 ```
 
 Copy `.env.example` to `.env` before running anything that talks to a network. Testnet facilitator keys are free and need no authentication:
@@ -100,12 +157,16 @@ waypoint/
 ├── packages/core/            attribution predicate, signer discovery, wire types
 │   ├── src/attribution.ts    ← the rule lives here
 │   ├── src/signers.ts        ← who is allowed to settle
-│   ├── src/types.ts          ← contract shared with the UI and the MCP server
+│   ├── src/types.ts          ← contract shared by the UI and the MCP server
 │   └── test/                 node:test, fixtures loaded from the repo root
+├── apps/
+│   ├── api/                  read API, plus the ingest and probe workers
+│   ├── mcp/                  stdio MCP server: list, search, trust
+│   ├── buyer/                pays a seller, so the payment claim has a hash
+│   └── web/                  registry, ledger and docs UI
 ├── fixtures/                 recorded chain data, dated and sourced
-├── UI-PROMPT.md              the front-end build brief
-├── IDEA-VALIDATION.md        why this project and not the alternatives
-└── HACKATHON.md              the hackathon brief
+├── docs/api-notes.md         verified API behaviour, including the traps
+└── .github/workflows/        CI: typecheck, tests, no fabricated data
 ```
 
 Fixtures are **recorded, not invented**. Each carries `_source` and `_recordedAt` so any claim in this repo can be re-checked against the chain.
@@ -119,6 +180,9 @@ Fixtures are **recorded, not invented**. Each carries `_source` and `_recordedAt
 - We verify **what was invoked**, not **who authorised it**: Horizon does not expose the Soroban authorization tree, so `no_auth_entry` is reserved for a future RPC-based verifier and is not emitted today.
 - Attribution joins a settlement to a registry seller by payout address. Unmatched settlements are stored with `sellerId: null` and rendered as `unattributed` — that is a real, common outcome, not an error.
 - Testnet x402 volume is small. The numbers are real, and they are early.
+- The probe issues `GET` only. Bazaar-listed MCP endpoints answer `200` to
+  `initialize`, `tools/list` and `tools/call` and are not x402-gated at all, so
+  they stay `pending` — there is no challenge for a probe to find.
 
 ---
 

@@ -4,8 +4,6 @@ Everything here was checked against the live network and the official docs on
 **2026-12-11**. Where documentation and the live response disagree, both are
 recorded. Do not rely on memory or tutorials; update this file when reality moves.
 
-Reproduce any claim with `node _research/probe-envelope.mjs`.
-
 ---
 
 ## 1. Soroban RPC — `getEvents`
@@ -211,5 +209,47 @@ A body that parses but does not yield those fields is recorded as `pending`
 with the reason, never `verified`. Once a real seller is probed, the raw body is
 the evidence needed to correct the extractor — and correcting it will not have
 to fabricate anything.
+
+---
+
+## 7. Bazaar-listed MCP endpoints are not x402-gated
+
+Verified 2026-12-13 against both MCP servers Rail402's Bazaar lists.
+
+I expected these to be pay-per-tool-call and therefore to need a POST probe. They
+are not gated at all:
+
+| Endpoint | `initialize` | `tools/list` | `tools/call` |
+|---|---|---|---|
+| `demo.rail402.dev/mcp` | 200 | 200 — `forecast`, `air_quality`, `hourly_forecast`, `ping` | **200**, never 402 |
+| `pmll-x402-seller.vercel.app/mcp` | 200 | 200 — 14 memory tools | **200**, never 402 |
+
+`tools/call` returns `200` with either a result or a JSON-RPC `-32602` input
+validation error. **No `Payment-Required` header appears on any call, with or
+without valid arguments.** Calls look like:
+
+```
+POST /mcp   {"jsonrpc":"2.0","id":3,"method":"tools/call",
+             "params":{"name":"forecast","arguments":{"city":"Istanbul"}}}
+→ 200, content-type: text/event-stream
+  event: message
+  data: {"result":{"content":[{"type":"text","text":"MCP error -32602: …"}],
+                   "isError":true},"jsonrpc":"2.0","id":3}
+```
+
+**Consequences, and a retraction:**
+
+1. There is nothing for a POST probe to find. Adding one would be dead code
+   guarding a 402 that does not occur, so `probeEndpoint` stays GET-only.
+2. My earlier claim that POST probing "would likely convert 2–3 more Bazaar
+   entries into verified sellers" was **wrong**. Their `pending` status is the
+   correct outcome, and it is not a probe limitation.
+3. It sharpens the catalog finding: Rail402's Bazaar listed 7 testnet resources;
+   **1 answered 402**, and 4 of the remainder are not payable at all. A
+   directory entry is weaker evidence than it looks.
+
+If a future Bazaar lists an MCP endpoint that *does* gate `tools/call`, the probe
+needs a POST path plus a per-tool argument schema — not a guess.
+
 
 

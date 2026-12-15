@@ -9,6 +9,7 @@
     "start": "node src/server.ts",
     "ingest": "node scripts/ingest.ts",
     "probe": "node scripts/probe.ts",
+    "seed:bazaar": "node scripts/seed-from-bazaar.ts",
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {

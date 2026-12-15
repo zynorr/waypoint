@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { getOurPayer } from "../lib/api";
 import { formatRelativeTime } from "../lib/format";
 import { Link } from "../lib/router";
 import type { Settlement } from "../lib/types";
@@ -27,6 +28,7 @@ export function SettlementsTable({
   emptyBody?: string;
 }) {
   const [selected, setSelected] = useState<Settlement | null>(null);
+  const ourPayer = useMemo(() => getOurPayer(), []);
 
   const columns = useMemo<Array<Column<Settlement>>>(() => {
     const base: Array<Column<Settlement>> = [
@@ -86,7 +88,19 @@ export function SettlementsTable({
       {
         key: "from",
         header: "From",
-        render: (row) => <CopyableAddress value={row.from} kind="account" />,
+        render: (row) => (
+          <span className="inline-flex items-center gap-2">
+            <CopyableAddress value={row.from} kind="account" />
+            {ourPayer !== "" && row.from === ourPayer && (
+              <span
+                title="Paid by this repository's own buyer loop (apps/buyer)"
+                className="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 text-[10.5px] font-semibold tracking-wide text-[var(--accent)]"
+              >
+                OURS
+              </span>
+            )}
+          </span>
+        ),
       },
       {
         key: "to",
@@ -127,7 +141,7 @@ export function SettlementsTable({
     );
 
     return base;
-  }, [hideSellerColumn, sellerNames]);
+  }, [hideSellerColumn, sellerNames, ourPayer]);
 
   return (
     <>

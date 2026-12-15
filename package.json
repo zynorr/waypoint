@@ -12,11 +12,13 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"packages/core/test/*.test.ts\" \"apps/api/test/*.test.ts\" \"apps/mcp/test/*.test.ts\"",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test \"packages/core/test/*.test.ts\" \"apps/api/test/*.test.ts\" \"apps/mcp/test/*.test.ts\" \"apps/web/src/lib/*.test.ts\"",
     "test:core": "node --test \"packages/core/test/*.test.ts\"",
     "test:api": "node --test \"apps/api/test/*.test.ts\"",
     "test:mcp": "node --test \"apps/mcp/test/*.test.ts\"",
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p apps/api/tsconfig.json && tsc -p apps/mcp/tsconfig.json",
+    "test:web": "node --test \"apps/web/src/lib/*.test.ts\"",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p apps/api/tsconfig.json && tsc -p apps/mcp/tsconfig.json && tsc -p apps/web/tsconfig.json && tsc -p apps/buyer/tsconfig.json",
     "verify": "npm run typecheck && npm test"
   },
   "devDependencies": {

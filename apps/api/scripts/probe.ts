@@ -14,10 +14,11 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { toDecimalString } from "@waypoint/core";
-import type { Asset, Network, PriceQuote, Seller } from "@waypoint/core";
+import type { Asset, Network, PriceQuote } from "@waypoint/core";
 
 import { migrate, openDatabase } from "../src/db.ts";
 import { probeEndpoint } from "../src/probe.ts";
+import { deriveStatus, ratioToUptime } from "../src/status.ts";
 
 interface Candidate {
   id: string;
@@ -47,6 +48,11 @@ const KNOWN_ASSETS: Record<Network, Asset> = {
     decimals: 7,
   },
 };
+
+function arg(name: string, fallback: string): string {
+  const index = process.argv.indexOf(`--${name}`);
+  return index === -1 ? fallback : (process.argv[index + 1] ?? fallback);
+}
 
 const onlyIndex = process.argv.indexOf("--only");
 const only = onlyIndex === -1 ? null : (process.argv[onlyIndex + 1] ?? null);
@@ -92,13 +98,39 @@ const upsert = db.prepare(
      uptime_json=excluded.uptime_json, price_history_json=excluded.price_history_json`,
 );
 
-const existing = db.prepare("SELECT price_history_json FROM sellers WHERE id = ?");
+const existing = db.prepare(
+  `SELECT price_history_json, price_amount, price_code, price_contract, price_decimals, pay_to
+     FROM sellers WHERE id = ?`,
+);
+const lastOkProbe = db.prepare(
+  "SELECT MAX(probed_at) AS last FROM probe_results WHERE seller_id = ? AND ok = 1",
+);
+const tallyWindow = db.prepare(
+  `SELECT COUNT(*) AS probes, COALESCE(SUM(ok), 0) AS ok
+     FROM probe_results WHERE seller_id = ? AND probed_at >= ?`,
+);
+const insertProbe = db.prepare(
+  `INSERT INTO probe_results (seller_id, probed_at, ok, http_status, latency_ms, error)
+   VALUES (?,?,?,?,?,?)`,
+);
 
-let verified = 0;
-let pending = 0;
-let unreachable = 0;
+const UPTIME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-for (const candidate of candidates) {
+interface ExistingSeller {
+  price_history_json: string | null;
+  price_amount: string;
+  price_code: string;
+  price_contract: string;
+  price_decimals: number;
+  pay_to: string;
+}
+
+async function runPass(): Promise<void> {
+  let verified = 0;
+  let pending = 0;
+  let unreachable = 0;
+
+  for (const candidate of candidates) {
   const outcome = await probeEndpoint(candidate.endpoint);
 
   // The asset must be one we actually know. An unrecognised contract is not a
@@ -118,21 +150,63 @@ for (const candidate of candidates) {
     }
   }
 
-  const listable = outcome.status === "verified" && price !== null && outcome.terms !== null;
-  const status: Seller["status"] = listable
-    ? "verified"
-    : outcome.status === "verified"
-      ? "pending"
-      : outcome.status;
+  const reached = outcome.probe.httpStatus !== 0;
+  const ok = outcome.status === "verified" && price !== null && outcome.terms !== null;
+
+  // Record the attempt before deriving status, so a first-ever success counts.
+  insertProbe.run(
+    candidate.id,
+    outcome.probe.probedAt,
+    ok ? 1 : 0,
+    outcome.probe.httpStatus,
+    outcome.probe.latencyMs,
+    outcome.probe.error ?? null,
+  );
+
+  const prior = existing.get(candidate.id) as ExistingSeller | undefined;
+
+  // A failed probe must not erase what an earlier one proved. Keep the last good
+  // price and payTo; only the probe record advances.
+  const carriedPrice: PriceQuote | null =
+    prior && prior.pay_to !== "" && prior.price_amount !== "0"
+      ? {
+          amount: prior.price_amount,
+          asset: {
+            code: prior.price_code,
+            contract: prior.price_contract,
+            decimals: prior.price_decimals,
+          },
+        }
+      : null;
+  const effectivePrice = price ?? carriedPrice;
+  const effectivePayTo = outcome.terms?.payTo ?? prior?.pay_to ?? "";
+
+  const lastOk = (lastOkProbe.get(candidate.id) as { last: string | null } | undefined)?.last ?? null;
+  const status = deriveStatus({
+    lastOkAt: lastOk,
+    latestReached: reached,
+    everOk: lastOk !== null,
+    now: Date.now(),
+  });
+
+  const cutoff = new Date(Date.now() - UPTIME_WINDOW_MS).toISOString();
+  const tally = tallyWindow.get(candidate.id, cutoff) as
+    | { probes: number; ok: number }
+    | undefined;
+  const uptime = ratioToUptime(
+    tally === undefined
+      ? null
+      : { probes: tally.probes, ok: tally.ok, ratio: tally.ok / Math.max(1, tally.probes) },
+    "7d",
+  );
 
   const probe = {
     ...outcome.probe,
-    // The genuine payload, unmodified. The UI shows this rather than our
-    // normalised summary, because a label that says "the 402 body" must be the
-    // 402 body. Both live sellers put the terms in a header, so the source is
-    // recorded too.
-    challengeRaw: outcome.raw,
-    ...(price && outcome.terms
+    // Only a successful attempt carries a challenge. On failure the record says
+    // so, and the dialog reports that no payload was captured this time rather
+    // than showing a stale one as if it were fresh.
+    ...(ok && outcome.raw !== null ? { challengeRaw: outcome.raw } : {}),
+    ...(ok && price && outcome.terms
       ? {
           challenge: {
             x402Version: 2,
@@ -146,12 +220,10 @@ for (const candidate of candidates) {
   };
 
   // Append to price history only when a price was actually read.
-  const prior = (existing.get(candidate.id) as { price_history_json: string | null } | undefined)
-    ?.price_history_json;
   let history: Array<{ observedAt: string; price: PriceQuote }> = [];
-  if (prior) {
+  if (prior?.price_history_json) {
     try {
-      history = JSON.parse(prior) as typeof history;
+      history = JSON.parse(prior.price_history_json) as typeof history;
     } catch {
       history = [];
     }
@@ -166,15 +238,15 @@ for (const candidate of candidates) {
     candidate.endpoint,
     candidate.category,
     status,
-    price?.amount ?? "0",
-    price?.asset.code ?? known.code,
-    price?.asset.contract ?? known.contract,
-    price?.asset.decimals ?? known.decimals,
-    outcome.terms?.payTo ?? "",
+    effectivePrice?.amount ?? "0",
+    effectivePrice?.asset.code ?? known.code,
+    effectivePrice?.asset.contract ?? known.contract,
+    effectivePrice?.asset.decimals ?? known.decimals,
+    effectivePayTo,
     2,
     probe.probedAt,
     JSON.stringify(probe),
-    null,
+    uptime === null ? null : JSON.stringify(uptime),
     JSON.stringify(history),
     candidate.repoUrl ?? null,
     candidate.docsUrl ?? null,
@@ -184,13 +256,41 @@ for (const candidate of candidates) {
   else if (status === "pending") pending += 1;
   else unreachable += 1;
 
+  const uptimeNote = uptime
+    ? `uptime ${(uptime.ratio * 100).toFixed(1)}% of ${uptime.probes} probe(s)`
+    : "no history yet";
   const note =
-    listable && price !== null
-      ? `verified ${price.amount} ${price.asset.code}`
-      : `${status}: ${probe.error ?? "no usable challenge"}`;
+    ok && price !== null
+      ? `verified ${price.amount} ${price.asset.code} · ${uptimeNote}`
+      : `${status}: ${probe.error ?? "no usable challenge"} · ${uptimeNote}`;
   console.log(`[probe] ${candidate.id} -> ${note}`);
+  }
+
+  console.log(`[probe] verified ${verified}, pending ${pending}, unreachable ${unreachable}`);
 }
 
-console.log(`[probe] verified ${verified}, pending ${pending}, unreachable ${unreachable}`);
+await runPass();
+
+// `--watch` is the worker the landing page describes: it re-probes on an
+// interval, so uptime accumulates from real observations and a seller that stops
+// answering decays verified -> stale -> unreachable with nobody touching it.
+if (process.argv.includes("--watch")) {
+  const seconds = Number(arg("interval", "300"));
+  const intervalMs = Math.max(10, Number.isFinite(seconds) ? seconds : 300) * 1000;
+  console.log(`[probe] watching — re-probing every ${intervalMs / 1000}s. Ctrl-C to stop.`);
+
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    try {
+      await runPass();
+    } catch (error) {
+      // A failed pass must not kill the worker.
+      console.error(
+        `[probe] pass failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+}
+
 db.close();
 

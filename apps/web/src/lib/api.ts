@@ -57,6 +57,18 @@ export function isMockModeEnabled(): boolean {
   return getApiBaseUrl() === "";
 }
 
+/**
+ * Public key of Waypoint's own buyer loop.
+ *
+ * When set, settlements paid from this address are marked in the ledger. That
+ * is not decoration: it lets a reviewer see, in the product itself, that this
+ * repo really paid a seller — rather than trusting a sentence in the README.
+ * Absent configuration simply means no rows are marked.
+ */
+export function getOurPayer(): string {
+  return getEnvVar("VITE_WAYPOINT_PAYER").trim();
+}
+
 async function fetchJson<T>(path: string, query?: Record<string, string | undefined>): Promise<T> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
